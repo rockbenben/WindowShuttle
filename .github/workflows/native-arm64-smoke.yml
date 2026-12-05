@@ -8,12 +8,80 @@ permissions:
 env:
   TEST_VERSION_TAG: v1.1.1
 jobs:
+  build-release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    - name: Publish (self-contained + framework-dependent, x64 + ARM64)
+      env:
+        RELEASE_TAG: v1.1.1
+      shell: pwsh
+      run: |
+        if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
+        $sdk = dotnet --version
+        if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected a stable .NET 10 SDK, got $sdk" }
+        Write-Host "Build SDK: $sdk"
+        $v = $env:RELEASE_TAG.Substring(1)
+        $project = 'src/WindowShuttle.App/WindowShuttle.App.csproj'
+        foreach ($profile in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
+          $settings = dotnet msbuild $project -p:Configuration=Release -p:PublishProfile=$profile -p:Version=$v '-getProperty:TargetFramework,RuntimeIdentifier,SelfContained,PublishSingleFile,PublishTrimmed,PublishAot'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $props = (ConvertFrom-Json -InputObject ($settings -join [char]10)).Properties
+          $rid = $profile -replace '-needs-dotnet10$', ''
+          $selfContained = if ($profile -eq $rid) { 'true' } else { 'false' }
+          if ($props.TargetFramework -cne 'net10.0-windows' -or $props.RuntimeIdentifier -cne $rid -or
+              $props.SelfContained -ne $selfContained -or $props.PublishSingleFile -ne 'true' -or
+              $props.PublishTrimmed -eq 'true' -or $props.PublishAot -eq 'true') {
+            throw "Unexpected publish settings for $profile - $($settings -join ' ')"
+          }
+          dotnet publish $project -c Release -p:PublishProfile=$profile -p:Version=$v --nologo
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+    - name: Build installer (Inno Setup 6)
+      id: installer
+      env:
+        RELEASE_TAG: v1.1.1
+      shell: pwsh
+      run: |
+        $compiler = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+        if (-not (Test-Path -LiteralPath $compiler)) {
+          $versions = choco search innosetup --exact --all-versions --limit-output
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = $versions | ForEach-Object {
+            if ($_ -match '^innosetup\|(6\.\d+\.\d+)$') { [version]$Matches[1] }
+          } | Sort-Object -Descending | Select-Object -First 1
+          if (-not $version) { throw 'No stable Inno Setup 6.x available' }
+          choco install innosetup --version="$version" --allow-downgrade --no-progress -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+        ./tools/build-installer.ps1 -Tag $env:RELEASE_TAG -Compiler $compiler -OutputDirectory dist/release
+    - name: Package and verify unpacked builds
+      id: package
+      shell: pwsh
+      env:
+        RELEASE_TAG: v1.1.1
+        INSTALLER: ${{ steps.installer.outputs.asset }}
+        REQUIRE_SIGNING: 'false'
+      run: |
+        ./tools/package-release.ps1 -Tag $env:RELEASE_TAG -Installer $env:INSTALLER -OutputDirectory dist/release -RequireSigning:($env:REQUIRE_SIGNING -eq 'true')
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release-assets
+        path: ${{ steps.package.outputs.files }}
+        if-no-files-found: error
+        compression-level: 0
   verify-arm64:
+    needs: build-release
     runs-on: windows-11-arm
     timeout-minutes: 15
     permissions:
       contents: read
-      actions: read
     env:
       TAG: v1.1.1
     steps:
@@ -27,15 +95,12 @@ jobs:
       with:
         name: release-assets
         path: release-smoke
-        run-id: 47509819548
-        github-token: ${{ github.token }}
     - name: Smoke both native ARM64 packages
       shell: pwsh
       working-directory: release-smoke
       run: |
         if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'Expected native ARM64 Windows' }
-        dotnet --list-runtimes
-        $failed = @()
+        Write-Host '::notice::The hosted ARM64 smoke tests the tray resource. Live notification icon registration requires an interactive desktop.'
         $checksums = Get-Content -LiteralPath SHA256SUMS.txt
         foreach ($form in '', '-needs-dotnet10') {
           $zip = "WindowShuttle-$env:TAG-win-arm64$form.zip"
@@ -46,22 +111,13 @@ jobs:
           Expand-Archive -LiteralPath $zip -DestinationPath $app
           $temp = (New-Item -ItemType Directory -Path (Join-Path $root 'temp')).FullName
           $data = (New-Item -ItemType Directory -Path (Join-Path $root 'data')).FullName
-          $environment = @{ TEMP=$temp; TMP=$temp; APPDATA=$data; LOCALAPPDATA=$data; DOTNET_BUNDLE_EXTRACT_BASE_DIR=(Join-Path $root 'bundle') }
+          $environment = @{ TEMP=$temp; TMP=$temp; APPDATA=$data; LOCALAPPDATA=$data; DOTNET_BUNDLE_EXTRACT_BASE_DIR=(Join-Path $root 'bundle'); WPF_SMOKE_NO_TRAY='1' }
           $process = Start-Process (Join-Path $app 'WindowShuttle.exe') -ArgumentList '--smoke' -WorkingDirectory $app -Environment $environment -PassThru -WindowStyle Hidden
           if (-not $process.WaitForExit(90000)) { $process.Kill(); throw "Smoke timed out: $zip" }
           $marker = Join-Path $temp 'windowshuttle-smoke.txt'
-          $report = if (Test-Path -LiteralPath $marker) { Get-Content -LiteralPath $marker -Raw } else { '<missing>' }
-          Write-Host "Result: $zip, process exit $($process.ExitCode), marker: $report"
-          if ($report -eq '<missing>') {
-            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2);Id=1000,1026} -ErrorAction SilentlyContinue |
-              Where-Object { $_.Message -like '*'+(Join-Path $app '*.exe')+'*' -or $_.Message -like '*WindowShuttle.exe*' } |
-              Select-Object -First 4 -ExpandProperty Message | Write-Host
-          }
-          if ($process.ExitCode -or -not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne 'OK') {
-            $failed += $zip
-            continue
+          $report = if (Test-Path -LiteralPath $marker -PathType Leaf) { (Get-Content -LiteralPath $marker -Raw).Trim() } else { '<missing>' }
+          if ($process.ExitCode -or $report -cne 'OK') {
+            throw "Smoke failed: $zip (exit $($process.ExitCode), marker: $report)"
           }
           Write-Host "PASS native ARM64 smoke: $zip (SHA256: $hash)"
         }
-
-        if ($failed.Count) { throw "Smoke failed: $($failed -join ', ')" }

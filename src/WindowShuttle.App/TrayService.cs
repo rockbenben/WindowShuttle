@@ -38,6 +38,9 @@ public sealed class TrayService : IDisposable
     ];
 
     public TrayService(CommandRouter router, Action openMain, Action exit)
+        : this(router, openMain, exit, registerIcon: true) { }
+
+    internal TrayService(CommandRouter router, Action openMain, Action exit, bool registerIcon)
     {
         _router = router;
         // 托盘菜单不在任何窗口的可视树里，拿不到窗口那一级的 FlowDirection——它是自己 new 出来的
@@ -116,7 +119,7 @@ public sealed class TrayService : IDisposable
         // TaskbarCreated 时 TaskbarIcon 内部会自行补创。
         try
         {
-            if (!_icon.IsCreated) _icon.ForceCreate(enablesEfficiencyMode: false);
+            if (registerIcon && !_icon.IsCreated) _icon.ForceCreate(enablesEfficiencyMode: false);
         }
         catch (InvalidOperationException) when (!HasTaskbar())
         {
@@ -133,6 +136,7 @@ public sealed class TrayService : IDisposable
     /// <summary>托盘图标到底建起来没有。给 --smoke 断言用——这是唯一能在自动化里区分
     /// 「有图标」和「进程活着但托盘是空的」的信号。</summary>
     internal bool IconCreated => _icon.IsCreated;
+    internal bool HasIconResource => _icon.Icon is not null;
 
     /// <summary>Tag 挂的是这一项对应的 WindowShuttleAction（Open/Exit 没有，Tag 留 null）——
     /// RefreshGestureText 靠它决定该显示谁的快捷键，不用另建一张 MenuItem→Action 的映射表。</summary>

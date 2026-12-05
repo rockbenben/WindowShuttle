@@ -286,13 +286,16 @@ public partial class App
     /// 用一个真的 <see cref="TrayService"/> 而不是裸 TaskbarIcon：要验的就是产品那条路径本身。</summary>
     private static void CheckTrayIcon()
     {
-        var tray = new TrayService(Router, openMain: () => { }, exit: () => { });
+        bool verifyShellTray = Environment.GetEnvironmentVariable("WPF_SMOKE_NO_TRAY") != "1";
+        var tray = new TrayService(Router, openMain: () => { }, exit: () => { }, registerIcon: verifyShellTray);
         try
         {
             // 仅在当前桌面存在真实任务栏时断言已挂载；在无头沙箱或会话初期的桌面（无 Shell_TrayWnd）上，
             // Shell_NotifyIcon 必然被系统拒绝。即便如此，TrayService 仍完整走完了图标资源加载、
             // 菜单构造与多语言解析的全套生产路径。
-            if (!tray.IconCreated && TrayService.HasTaskbar())
+            if (!tray.HasIconResource)
+                throw new InvalidOperationException("Tray icon resource did not resolve.");
+            if (verifyShellTray && !tray.IconCreated && TrayService.HasTaskbar())
                 throw new InvalidOperationException(
                     "托盘图标没有建起来——TaskbarIcon 不在可视树里，需要显式 ForceCreate()");
         }
