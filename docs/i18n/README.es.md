@@ -4,6 +4,8 @@
 
 [⬇ Descargar para Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+Hay paquetes ZIP portátiles para x64 y ARM64 y un instalador para x64.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · **Español** · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,8 +24,8 @@
 
 | Área | Soporte |
 |---|---|
-| **Sistema** | Windows 10 u 11 |
-| **Arquitectura** | x64 |
+| **Sistema** | Windows 10 u 11 en x64, Windows 11 en ARM64 |
+| **Arquitectura** | x64 y ARM64 |
 | **.NET** | Versión autónoma no requiere nada; la ligera requiere [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | **Monitores** | 2 o más monitores |
 
@@ -31,14 +33,17 @@
 
 | Acción | Atajo de teclado | Gesto del ratón | Descripción |
 |---|---|---|---|
-| **Intercambiar pantallas** | `Win`+`Shift`+`X` | `Ctrl`+clic derecho hacia la izquierda | Intercambia todas las ventanas entre la pantalla actual y la principal |
-| **Intercambiar ventanas frontales** | `Win`+`Shift`+`Z` | `Ctrl`+clic derecho hacia la derecha | Intercambia solo las ventanas en primer plano de ambas pantallas |
+| **Intercambiar pantallas** | `Ctrl+Alt+1` | `Alt`+clic central | Intercambia todas las ventanas entre la pantalla actual y la principal |
+| **Intercambiar ventanas frontales** | *(sin asignar)* | `Alt`+clic derecho | Intercambia solo las ventanas en primer plano de ambas pantallas |
 | **Enviar al principal** | *(sin asignar)* | *(sin asignar)* | Envía la ventana activa a la pantalla principal |
 | **Enviar al siguiente monitor** | *(sin asignar)* | *(sin asignar)* | Mueve la ventana al monitor de la derecha |
 | **Enviar por dirección** | *(solo gesto)* | `Ctrl`+deslizamiento derecho | Mueve la ventana bajo el cursor hacia la pantalla señalada |
 | **Reunir todo** | *(sin asignar)* | *(sin asignar)* | Reúne todas las ventanas secundarias en la pantalla principal |
-| **Deshacer** | *(sin asignar)* | `Ctrl`+clic central | Deshace el movimiento anterior y devuelve las ventanas a su lugar |
-| **Número de pantalla** | *(sin asignar)* | *(sin asignar)* | Muestra brevemente el número en el centro de cada pantalla |
+| **Deshacer** | `Ctrl+Alt+2` | `Ctrl`+clic central | Deshace el movimiento anterior y devuelve las ventanas a su lugar |
+
+**Número de pantalla** (`identify`) — Muestra brevemente el número en el centro de cada pantalla.
+
+Si grabas el mismo gesto para otra acción, pasa a la nueva acción. Al cargar una configuración anterior, tus gestos guardados tienen prioridad sobre los predeterminados.
 
 ## Configuración y CLI
 
@@ -46,7 +51,7 @@
 - **Como administrador**: ejecuta mediante una tarea programada con privilegios elevados para solucionar restricciones UIPI.
 - **Rescatar ventanas fuera de pantalla**: recupera ventanas perdidas al desconectar pantallas.
 - **Omitir aplicaciones a pantalla completa**: protege juegos o vídeos activos.
-- CLI: `WindowShuttle.exe list`, `swap`, `swap-top`, `to-primary`, `gather`, `to-next`, `to <n>`, `identify`, `undo`.
+- CLI: `WindowShuttle.exe list`, `swap`, `swap-top`, `to-primary`, `gather`, `to-next`, `identify`, `undo`.
 
 ## Sobre el Plan 365 de código abierto
 

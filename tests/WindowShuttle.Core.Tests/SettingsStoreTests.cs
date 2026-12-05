@@ -41,6 +41,28 @@ public class SettingsStoreTests
         finally { File.Delete(p); }
     }
 
+    /// <summary>读坏的配置必须原样留一份。回落默认之后，关窗就会保存窗口位置，那一下会把
+    /// settings.json 覆盖成默认值——没有这份备份，用户手改的内容从此找不回来。备份失败不能挡住
+    /// 启动，但备份文件必须在正常路径上出现。</summary>
+    [Fact]
+    public void Corrupted_file_is_preserved_before_defaults_replace_it()
+    {
+        var p = TempPath();
+        try
+        {
+            File.WriteAllText(p, "{broken");
+            Assert.True(SettingsStore.Load(p).SkipFullscreen);
+            var backups = Directory.GetFiles(Path.GetDirectoryName(p)!, Path.GetFileName(p) + ".corrupt-*");
+            Assert.Single(backups);
+            Assert.Equal("{broken", File.ReadAllText(backups[0]));
+        }
+        finally
+        {
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(p)!, Path.GetFileName(p) + "*"))
+                File.Delete(f);
+        }
+    }
+
     [Fact] public void Roundtrips()
     {
         var p = TempPath();

@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Enter でこのウィンドウを手前に出します</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>直前の操作でエラーが発生しました。アプリは動作を続けています。詳細は crash.log に記録しました</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>自動起動の設定を変更できませんでした：{0}。詳細：%APPDATA%\WindowShuttle\crash.log。</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>自動起動を修復</value></data>
 </root>

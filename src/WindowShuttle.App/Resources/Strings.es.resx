@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Pulsa Enter para traer esta ventana al frente</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Se produjo un error en el último paso. La aplicación sigue en marcha; los detalles se escribieron en crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>No se pudo cambiar el inicio: {0}. Detalles: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Reparar inicio</value></data>
 </root>

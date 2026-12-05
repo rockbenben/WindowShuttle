@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>กด Enter เพื่อย้ายหน้าต่างนี้ขึ้นมาข้างหน้า</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>เกิดข้อผิดพลาดในขั้นตอนล่าสุด แอปยังทำงานต่อ รายละเอียดถูกบันทึกไว้ใน crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>ไม่สามารถเปลี่ยนการตั้งค่าการเริ่มต้น: {0} รายละเอียด: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>ซ่อมแซมการเริ่มอัตโนมัติ</value></data>
 </root>

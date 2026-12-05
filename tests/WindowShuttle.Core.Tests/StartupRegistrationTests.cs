@@ -1,269 +1,290 @@
-using Microsoft.Win32;
+using System.ComponentModel;
+using System.IO;
+using System.Security.Principal;
+using System.Xml.Linq;
 using WindowShuttle.App;
 
-namespace WindowShuttle.Core.Tests;
-
-/// <summary>开机自启那条注册表值的内容体检。
-///
-/// 真跑注册表而不是抽象一层出来：这条值的**格式**就是被测对象（少一个 `--tray` 就是每次开机
-/// 糊用户一脸窗口），把它藏到接口后面，测的就只剩"我调了我自己"。在独立的测试子键下验证真实注册表行为，用完清理。</summary>
-[Collection(MainWindowWpfCollection.Name)]   // 跟别的测试串行：同一个 HKCU 值，不能并发改
-public class StartupRegistrationTests(WpfTestHost host) : IDisposable
+public class StartupRegistrationTests
 {
-    private readonly string _previous = StartupRegistration.RunKey;
-    private readonly string RunKey = NewRunKey();
-    private static string NewRunKey()
-    {
-        string key = @"Software\WindowShuttle.Tests\" + Guid.NewGuid().ToString("N");
-        StartupRegistration.RunKey = key;
-        return key;
-    }
-    public void Dispose()
-    {
-        StartupRegistration.QueryOverride = null;
-        StartupRegistration.ReadTaskOverride = null;
-        StartupRegistration.RunTaskOverride = null;
-        StartupRegistration.RunKey = _previous;
-        Registry.CurrentUser.DeleteSubKeyTree(RunKey, false);
-    }
+    private const string Sid = "S-1-5-21-123-456-789-1001";
+    private const string Exe = @"C:\便携工具\A & B\WindowShuttle.exe";
+    private static StartupTarget Target(string path = Exe, string sid = Sid) =>
+        ElevatedStartup.Target(ElevatedStartup.Options, path, sid);
+
     [Fact]
-    public void Portable_startup_registration_is_verified_before_removing_the_Run_entry()
+    public void Task_uses_the_current_accounts_interactive_login_and_portable_working_directory()
     {
-        StartupRegistration.Set(true);
-        string executable = Environment.ProcessPath!;
-        StartupRegistration.RunTaskOverride = args =>
+        var target = Target();
+        Assert.Equal($"WindowShuttle.Startup.{Sid}", target.TaskName);
+        string xml = ElevatedStartup.TaskXml(target);
+        Assert.True(ElevatedStartup.Matches(xml, target));
+        Assert.False(ElevatedStartup.Matches(xml, Target(@"D:\移过位置\WindowShuttle.exe")));
+        Assert.False(ElevatedStartup.Matches(xml, Target(sid: Sid + "0")));
+        var root = XElement.Parse(xml);
+        var ns = root.Name.Namespace;
+        Assert.Equal("4", root.Descendants(ns + "Priority").Single().Value);
+        Assert.Equal("PT3S", root.Descendants(ns + "Delay").Single().Value);
+        Assert.Equal(Path.GetDirectoryName(Exe), root.Descendants(ns + "WorkingDirectory").Single().Value);
+    }
+
+    [Fact]
+    public void Readback_accepts_account_names_and_omitted_defaults_but_rejects_disabled_tasks()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var target = Target(sid: identity.User!.Value);
+        var root = XElement.Parse(ElevatedStartup.TaskXml(target));
+        var ns = root.Name.Namespace;
+        foreach (var user in root.Descendants(ns + "UserId")) user.Value = identity.Name;
+        foreach (string field in new[] { "Enabled", "RunOnlyIfIdle", "RunOnlyIfNetworkAvailable" })
+            root.Descendants(ns + field).Remove();
+        Assert.True(ElevatedStartup.Matches(root.ToString(), target));
+        root.Element(ns + "Settings")!.Add(new XElement(ns + "Enabled", false));
+        Assert.False(ElevatedStartup.Matches(root.ToString(), target));
+    }
+
+    [Fact]
+    public void Mutually_exclusive_modes_migrate_old_tasks_and_keep_other_users_tasks()
+    {
+        var target = Target();
+        var store = new MemoryStore();
+        store.Tasks[ElevatedStartup.LegacyTaskName] = LegacyXml(target);
+        Assert.Equal(new StartupState(StartupMode.Administrator, true, true), ElevatedStartup.ReadState(target, store));
+        ElevatedStartup.Apply(StartupOperation.Repair, target, store);
+        Assert.Equal(target.TaskName, Assert.Single(store.Tasks).Key);
+        Assert.Equal(new StartupState(StartupMode.Administrator, false, true), ElevatedStartup.ReadState(target, store));
+
+        var other = LegacyXml(Target(sid: Sid + "0"));
+        store.Tasks[ElevatedStartup.LegacyTaskName] = other;
+        ElevatedStartup.Apply(StartupOperation.Plain, target, store);
+        Assert.Equal(other, Assert.Single(store.Tasks).Value);
+        Assert.Equal(ElevatedStartup.PlainShortcut(target), store.Shortcut);
+        Assert.Equal(new StartupState(StartupMode.Plain, false, false), ElevatedStartup.ReadState(target, store));
+
+        ElevatedStartup.Apply(StartupOperation.Uninstall, target, store);
+        Assert.Equal(other, Assert.Single(store.Tasks).Value);
+        Assert.Null(store.Shortcut);
+        Assert.Equal(StartupOutcome.Unchanged, ElevatedStartup.Apply(StartupOperation.Uninstall, target, store).Outcome);
+    }
+
+    [Fact]
+    public void Repair_retargets_moved_shortcut_and_restores_its_enabled_state()
+    {
+        var target = Target();
+        var store = new MemoryStore
         {
-            Assert.Contains("/IT /RL HIGHEST", args);
-            Assert.Contains("/RU \"" + System.Security.Principal.WindowsIdentity.GetCurrent().Name + "\"", args);
-            Assert.Contains("\\\"" + executable + "\\\" --tray", args);
-            Assert.True(StartupRegistration.Get());
-            return true;
+            Shortcut = ElevatedStartup.PlainShortcut(Target(@"D:\旧位置\WindowShuttle.exe")),
+            Approval = Convert.ToBase64String(StartupApproved.ApprovedBlob(false))
         };
-        StartupRegistration.ReadTaskOverride = () => new(true, true, "\"" + executable + "\"", "--tray", true, true, true,
-            System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
-        Assert.True(StartupRegistration.SetElevated(true));
-        Assert.False(StartupRegistration.Get());
+        Assert.Equal(new StartupState(StartupMode.Plain, true, false), ElevatedStartup.ReadState(target, store));
+        ElevatedStartup.Apply(StartupOperation.Plain, target, store);
+        Assert.Equal(ElevatedStartup.PlainShortcut(target), store.Shortcut);
+        Assert.Null(store.Approval);
+        Assert.Equal(new StartupState(StartupMode.Plain, false, false), ElevatedStartup.ReadState(target, store));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Failed_registration_or_readback_preserves_the_old_Run_entry(bool readbackFails)
+    public void Plain_repair_retargets_an_old_run_entry_without_creating_a_task(bool useShortcut)
     {
-        StartupRegistration.Set(true);
-        StartupRegistration.RunTaskOverride = _ => readbackFails
-            ? true : throw new System.IO.IOException("task registration: access denied (0x80070005)");
-        StartupRegistration.ReadTaskOverride = () => new(false, false);
-        var error = Assert.Throws<System.IO.IOException>(() => StartupRegistration.SetElevated(true));
-        Assert.Contains(readbackFails ? "verification" : "access denied", error.Message);
-        Assert.True(StartupRegistration.Get());
+        var target = ElevatedStartup.Target(ElevatedStartup.Options with { UseStartupShortcut = useShortcut }, Exe, Sid);
+        var store = new MemoryStore();
+        var previous = Target(@"D:\old\WindowShuttle.exe");
+        store.WriteRun(target.Options.AppId, ElevatedStartup.PlainCommand(previous));
+        Assert.Equal(new StartupState(StartupMode.Plain, true, false), ElevatedStartup.ReadState(target, store));
+
+        Assert.Equal(StartupOutcome.Applied, ElevatedStartup.Apply(StartupOperation.Plain, target, store).Outcome);
+        Assert.Equal(useShortcut ? null : ElevatedStartup.PlainCommand(target), store.ReadRun(target.Options.AppId));
+        Assert.Equal(useShortcut ? ElevatedStartup.PlainShortcut(target) : null, store.Shortcut);
+        Assert.Empty(store.Tasks);
+        Assert.Equal(new StartupState(StartupMode.Plain, false, false), ElevatedStartup.ReadState(target, store));
     }
 
     [Fact]
-    public void Uac_refusal_preserves_the_old_Run_entry()
+    public void Partial_failure_restores_legacy_task_permissions_and_original_shortcut()
     {
-        StartupRegistration.Set(true);
-        StartupRegistration.RunTaskOverride = _ => false;
-        StartupRegistration.ReadTaskOverride = () => throw new InvalidOperationException("Cancelled operations must not be verified.");
-        Assert.False(StartupRegistration.SetElevated(true));
-        Assert.True(StartupRegistration.Get());
-    }
-
-    [Fact]
-    public void Removing_the_task_is_verified_without_registering_a_new_one()
-    {
-        StartupRegistration.RunTaskOverride = args =>
+        var target = Target();
+        var store = new MemoryStore
         {
-            Assert.Equal("/Delete /F /TN \"WindowShuttle\"", args);
-            return true;
+            Shortcut = ElevatedStartup.PlainShortcut(Target(@"D:\旧位置\WindowShuttle.exe")) with { FileContentsBase64 = "AQID" },
+            Approval = Convert.ToBase64String(StartupApproved.ApprovedBlob(false)),
+            FailAfterApprovalWrite = true
         };
-        StartupRegistration.ReadTaskOverride = () => new(false, true);
-        Assert.True(StartupRegistration.SetElevated(false));
-        StartupRegistration.ReadTaskOverride = () => new(true, true);
-        Assert.Throws<System.IO.IOException>(() => StartupRegistration.SetElevated(false));
-    }
+        string legacy = LegacyXml(target);
+        store.Tasks[ElevatedStartup.LegacyTaskName] = legacy;
+        store.Permissions[ElevatedStartup.LegacyTaskName] = "original DACL";
+        var originalShortcut = store.Shortcut;
+        var originalApproval = store.Approval;
 
-    [Theory]
-    [InlineData(@"D:\便携 程序\WindowShuttle.exe")]
-    [InlineData(@"\\server\便携 程序\WindowShuttle.exe")]
-    public void Task_paths_with_outer_quotes_match_without_accepting_extra_arguments(string executable)
-    {
-        var state = new StartupRegistration.StartupTask(true, true, "\"" + executable + "\"", "--tray", true, true, true,
-            System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
-        Assert.True(StartupRegistration.MatchesElevatedTask(state, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Path = state.Path + " --tray" }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Path = @"D:\Other.exe" }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Arguments = "--help" }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Highest = false }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Interactive = false }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { Enabled = false }, executable));
-        Assert.False(StartupRegistration.MatchesElevatedTask(state with { UserId = "S-1-5-18" }, executable));
-        Assert.True(StartupRegistration.IsDirectCommand("\"" + executable + "\" --tray", "\"" + executable + "\""));
+        var failure = Assert.Throws<IOException>(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store));
+        Assert.Contains("previous startup restored", failure.Message);
+        Assert.Equal(legacy, Assert.Single(store.Tasks).Value);
+        Assert.Equal("original DACL", Assert.Single(store.Permissions).Value);
+        Assert.Equal(originalShortcut, store.Shortcut);
+        Assert.Equal(originalApproval, store.Approval);
     }
 
     [Fact]
-    public void Repair_migrates_direct_alias_and_preserves_launcher()
+    public void Other_app_shortcut_and_inaccessible_task_are_not_overwritten()
     {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        key.SetValue("old-name", $"\"{Environment.ProcessPath}\"");
-        string launcher = $"\"C:\\launcher.exe\" \"{Environment.ProcessPath}\"";
-        key.SetValue("launcher", launcher);
-        StartupRegistration.RepairRunValue();
-        Assert.Null(key.GetValue("old-name"));
-        Assert.Equal(launcher, key.GetValue("launcher"));
-        Assert.True(StartupRegistration.Get());
-        StartupRegistration.Set(false);
-        Assert.False(StartupRegistration.Get());
-        Assert.Equal(launcher, key.GetValue("launcher"));
+        var target = Target();
+        var store = new MemoryStore { Shortcut = new(@"C:\Other.exe", "", @"C:\") };
+        var original = store.Shortcut;
+        Assert.Equal(StartupFailure.OwnershipConflict, ElevatedStartup.Classify(
+            Assert.Throws<IOException>(() => ElevatedStartup.Apply(StartupOperation.Install, target, store))));
+        Assert.Equal(original, store.Shortcut);
+        Assert.Empty(store.Tasks);
+
+        store.DenyTaskRead = true;
+        Assert.Equal(StartupFailure.AccessDenied, ElevatedStartup.Classify(
+            Assert.Throws<IOException>(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store))));
+        Assert.Equal(original, store.Shortcut);
     }
 
     [Fact]
-    public async Task Unknown_task_state_cannot_create_a_Run_value()
+    public void Uac_cancellation_and_timeout_do_not_replay_or_report_success()
     {
-        StartupRegistration.QueryOverride = () => (false, false);
+        var store = new MemoryStore();
+        var target = Target();
+        int attempts = 0;
+        Assert.Equal(StartupOutcome.Cancelled, ElevatedStartup.Request(StartupOperation.Install, target,
+            _ => throw new Win32Exception(1223), store).Outcome);
+        Assert.Equal(StartupOutcome.Uncertain, ElevatedStartup.Request(StartupOperation.Install, target,
+            _ => { attempts++; return null; }, store).Outcome);
+        Assert.Equal(1, attempts);
+        Assert.Empty(store.Tasks);
+        Assert.Throws<UnauthorizedAccessException>(() =>
+            ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, "install", Sid + "0"], Sid));
+    }
+
+    [Fact]
+    public async Task Native_shortcut_retries_a_temporary_lock_and_preserves_a_persistently_locked_link()
+    {
+        var directory = Directory.CreateTempSubdirectory("WindowShuttle-locked-shortcut-");
         try
         {
-            await Assert.ThrowsAsync<System.IO.IOException>(() => host.Invoke(() =>
+            var shortcuts = new StartupShortcutStore(directory.FullName);
+            var original = new StartupShortcut(Environment.ProcessPath!, "--first", directory.FullName);
+            var replacement = original with { Arguments = "--second" };
+            shortcuts.Write("WindowShuttle", original);
+            var path = Path.Combine(directory.FullName, "WindowShuttle.lnk");
+            using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                App.App.Cfg = new Settings();
-                var window = new MainWindow();
-                window.StartupBox.IsChecked = true;
-                return window.ApplyStartupMode();
-            }));
-            Assert.Null(Read());
-        }
-        finally { StartupRegistration.QueryOverride = null; }
-    }
-
-    [Theory]
-    [InlineData(false, true, true, true, false, true)]
-    [InlineData(false, true, true, false, true, false)]
-    [InlineData(true, true, false, true, true, false)]
-    [InlineData(true, true, false, false, false, true)]
-    [InlineData(true, false, false, true, false, false)]
-    [InlineData(true, false, false, false, false, true)]
-    public async Task Startup_switches_reflect_acceptance_or_refusal_without_touching_real_tasks(
-        bool initiallyElevated, bool wantStartup, bool wantElevated, bool accepted,
-        bool expectedRun, bool expectedElevated)
-    {
-        bool taskExists = initiallyElevated;
-        StartupRegistration.QueryOverride = () => (taskExists, true);
-        StartupRegistration.Set(!initiallyElevated);
-        int changes = 0;
-        var window = host.Invoke(() =>
-        {
-            App.App.Cfg = new Settings();
-            var w = new MainWindow();
-            w.StartupBox.IsChecked = wantStartup;
-            w.ElevatedStartupBox.IsChecked = wantElevated;
-            w.ChangeElevatedStartup = on =>
+                var release = Task.Run(async () => { await Task.Delay(75); locked.Dispose(); });
+                shortcuts.Write("WindowShuttle", replacement);
+                await release;
+            }
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                changes++;
-                Assert.Equal(wantStartup && wantElevated, on);
-                if (accepted) taskExists = on;
-                return Task.FromResult(accepted);
-            };
-            return w;
-        });
-        await host.Invoke(window.ApplyStartupMode);
-        Assert.Equal(1, changes);
-        Assert.Equal(expectedRun, StartupRegistration.Get());
-        Assert.Equal(expectedElevated, taskExists);
-        host.Invoke(() =>
-        {
-            Assert.Equal(expectedRun || expectedElevated, window.StartupBox.IsChecked);
-            Assert.Equal(expectedElevated, window.ElevatedStartupBox.IsChecked);
-            Assert.True(window.StartupBox.IsEnabled);
-        });
+                var error = Record.Exception(() => shortcuts.Write("WindowShuttle", original));
+                Assert.True(error is IOException or UnauthorizedAccessException);
+            }
+            Assert.Equal(replacement.Arguments, shortcuts.Read("WindowShuttle")?.Arguments);
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     [Fact]
-    public async Task A_task_operation_failure_restores_the_observed_state_and_propagates_the_error()
+    public void Native_shortcut_round_trips_in_a_temporary_directory()
     {
-        StartupRegistration.QueryOverride = () => (true, true);
-        var window = host.Invoke(() =>
-        {
-            App.App.Cfg = new Settings();
-            var w = new MainWindow();
-            w.StartupBox.IsChecked = false;
-            w.ElevatedStartupBox.IsChecked = false;
-            w.ChangeElevatedStartup = _ => Task.FromException<bool>(new System.IO.IOException("task unavailable"));
-            return w;
-        });
-        await Assert.ThrowsAsync<System.IO.IOException>(() => host.Invoke(window.ApplyStartupMode));
-        Assert.False(StartupRegistration.Get());
-        host.Invoke(() =>
-        {
-            Assert.True(window.StartupBox.IsChecked);
-            Assert.True(window.ElevatedStartupBox.IsChecked);
-            Assert.True(window.StartupBox.IsEnabled);
-        });
-    }
-
-    private const string ValueName = "WindowShuttle";
-
-    private string? Read()
-    {
-        using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-        return k?.GetValue(ValueName) as string;
-    }
-
-    private void Write(string? v)
-    {
-        // CreateSubKey：全新的用户配置里这个键可能不存在（CI 的 runner 就是），OpenSubKey 会返回
-        // null，而 ! 压不住 NullReferenceException。产品侧同一个洞见 SettingsStore.Set。
-        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (v is null) k.DeleteValue(ValueName, throwOnMissingValue: false);
-        else k.SetValue(ValueName, v);
-    }
-
-    /// <summary>上一版写进去的是不带参数的裸路径。升级之后 Get() 照样返回 true、复选框照样勾着，
-    /// 于是没有任何东西会重写它——而 OnStartup 按"没有 --tray 就是手动启动"判断，每次开机都把主窗口
-    /// 弹出来。这是相对上一版的**倒退**（上一版驻留模式从不开窗）。</summary>
-    [Fact]
-    public void A_legacy_run_value_without_the_tray_flag_is_repaired()
-    {
-        var saved = Read();
+        var temp = Directory.CreateTempSubdirectory("WindowShuttle-startup-test-");
         try
         {
-            Write(@"""C:\Somewhere\WindowShuttle.exe""");     // 老格式：没有 --tray
-            StartupRegistration.RepairRunValue();
-            var now = Read();
-            Assert.NotNull(now);
-            Assert.Contains("--tray", now);
-            Assert.Contains(Environment.ProcessPath!, now);   // 顺带把挪过位置的 exe 路径也纠回来
+            var path = Path.Combine(temp.FullName, "便携 A & B", "WindowShuttle.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, []);
+            var adapter = new StartupShortcutStore(temp.FullName);
+            var link = ElevatedStartup.PlainShortcut(Target(path));
+            adapter.Write("WindowShuttle", link);
+            var snapshot = Assert.IsType<StartupShortcut>(adapter.Read("WindowShuttle"));
+            Assert.Equal(link, snapshot with { FileContentsBase64 = null });
+            File.Move(path, path + ".moved");
+            Assert.Equal(snapshot, adapter.Read("WindowShuttle"));
+            adapter.Write("WindowShuttle", null);
+            Assert.Null(adapter.Read("WindowShuttle"));
+            adapter.Write("WindowShuttle", snapshot);
+            Assert.Equal(snapshot, adapter.Read("WindowShuttle"));
         }
-        finally { Write(saved); }
+        finally { temp.Delete(recursive: true); }
     }
 
-    /// <summary>没开自启的人，体检不能替他开。这条是这个方法唯一的危险面：写反了就等于
-    /// **未经允许把自己设成开机启动**。</summary>
     [Fact]
-    public void Repair_never_creates_the_value_when_autostart_is_off()
+    public void Installed_uninstall_preserves_startup_owned_by_another_copy()
     {
-        var saved = Read();
-        try
-        {
-            Write(null);
-            StartupRegistration.RepairRunValue();
-            Assert.Null(Read());
-        }
-        finally { Write(saved); }
+        var installed = Target();
+        var portable = Target(@"D:\portable\WindowShuttle.exe");
+        var store = new MemoryStore { Shortcut = ElevatedStartup.PlainShortcut(portable) };
+        Assert.Equal(StartupOutcome.Unchanged,
+            ElevatedStartup.Apply(StartupOperation.UninstallInstalled, installed, store).Outcome);
+        Assert.Equal(ElevatedStartup.PlainShortcut(portable), store.Shortcut);
+
+        string task = ElevatedStartup.TaskXml(installed);
+        store.Tasks[installed.TaskName] = task;
+        var conflict = Assert.Throws<IOException>(() =>
+            ElevatedStartup.Apply(StartupOperation.UninstallInstalled, installed, store));
+        Assert.Equal(StartupFailure.OwnershipConflict, ElevatedStartup.Classify(conflict));
+        Assert.Equal(task, store.Tasks[installed.TaskName]);
+
+        store.Shortcut = null;
+        Assert.Equal(StartupOutcome.Applied,
+            ElevatedStartup.Apply(StartupOperation.UninstallInstalled, installed, store).Outcome);
+        Assert.Empty(store.Tasks);
     }
 
-    /// <summary>已经是对的就别动它——反复重写注册表没有意义，也会让"这一行是什么时候变的"变得难查。</summary>
     [Fact]
-    public void Repair_leaves_a_correct_value_untouched()
+    public void Installed_uninstall_requests_elevation_only_for_its_own_legacy_task()
     {
-        var saved = Read();
-        try
+        var installed = Target();
+        var portable = Target(@"D:\portable\WindowShuttle.exe");
+        var store = new MemoryStore();
+        store.Tasks[ElevatedStartup.LegacyTaskName] = LegacyXml(portable);
+        Assert.False(ElevatedStartup.ReadInstalledCopy(installed, store, out _));
+        store.Tasks[ElevatedStartup.LegacyTaskName] = LegacyXml(installed);
+        Assert.True(ElevatedStartup.ReadInstalledCopy(installed, store, out var hasTask));
+        Assert.True(hasTask);
+    }
+
+    private static string LegacyXml(StartupTarget target)
+    {
+        var root = XElement.Parse(ElevatedStartup.TaskXml(target));
+        var ns = root.Name.Namespace;
+        root.Element(ns + "RegistrationInfo")!.ReplaceNodes(new XElement(ns + "Description", "WindowShuttle 登录自启"));
+        root.Descendants(ns + "Delay").Remove();
+        root.Descendants(ns + "WorkingDirectory").Remove();
+        return root.ToString();
+    }
+
+    private sealed class MemoryStore : IStartupStore
+    {
+        public Dictionary<string, string> Tasks { get; } = new();
+        public Dictionary<string, string> Permissions { get; } = new();
+        public StartupShortcut? Shortcut { get; set; }
+        public string? Approval { get; set; }
+        public bool FailAfterApprovalWrite { get; set; }
+        public bool DenyTaskRead { get; set; }
+        private string? _run;
+
+        public string? ReadTask(string name) =>
+            DenyTaskRead ? throw new UnauthorizedAccessException() : Tasks.GetValueOrDefault(name);
+        public void WriteTask(string name, string xml, string userSid) => RestoreTask(name, xml, userSid, null);
+        public void DeleteTask(string name) { Tasks.Remove(name); Permissions.Remove(name); }
+        public string? ReadTaskDacl(string name) => Permissions.GetValueOrDefault(name);
+        public void RestoreTask(string name, string xml, string userSid, string? dacl)
         {
-            StartupRegistration.Set(true);
-            var before = Read();
-            StartupRegistration.RepairRunValue();
-            Assert.Equal(before, Read());
-            Assert.Contains("--tray", Read()!);
+            Tasks[name] = xml;
+            if (dacl is not null) Permissions[name] = dacl;
         }
-        finally { Write(saved); }
+        public string? ReadRun(string valueName) => _run;
+        public void WriteRun(string valueName, string? command) => _run = command;
+        public StartupShortcut? ReadShortcut(string name) => Shortcut;
+        public void WriteShortcut(string name, StartupShortcut? shortcut) => Shortcut = shortcut;
+        public string? ReadShortcutApproval(string name) => Approval;
+        public void WriteShortcutApproval(string name, string? approval)
+        {
+            Approval = approval;
+            if (!FailAfterApprovalWrite) return;
+            FailAfterApprovalWrite = false;
+            throw new IOException("Injected failure after writing approval.");
+        }
     }
 }

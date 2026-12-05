@@ -4,6 +4,8 @@
 
 [⬇ Unduh untuk Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+Tersedia ZIP portabel untuk x64 dan ARM64, serta penginstal untuk x64.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · **Bahasa Indonesia** · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,14 +24,17 @@
 
 | Aksi | Pintasan Keyboard | Gestur Mouse | Deskripsi |
 |---|---|---|---|
-| **Tukar layar** | `Win`+`Shift`+`X` | `Ctrl`+klik kanan ke kiri | Menukar semua jendela antara layar saat ini dan layar utama |
-| **Tukar jendela terdepan** | `Win`+`Shift`+`Z` | `Ctrl`+klik kanan ke kanan | Menukar jendela terdepan pada kedua layar |
+| **Tukar layar** | `Ctrl+Alt+1` | `Alt`+klik tengah | Menukar semua jendela antara layar saat ini dan layar utama |
+| **Tukar jendela terdepan** | *(belum diatur)* | `Alt`+klik kanan | Menukar jendela terdepan pada kedua layar |
 | **Kirim ke utama** | *(belum diatur)* | *(belum diatur)* | Memindahkan jendela aktif ke layar utama |
 | **Kirim ke monitor berikutnya** | *(belum diatur)* | *(belum diatur)* | Memindahkan jendela ke monitor di sebelah kanan |
 | **Kirim menurut arah** | *(khusus gestur)* | `Ctrl`+jentikkan klik kanan | Memindahkan jendela di bawah kursor ke arah yang dituju |
 | **Kumpulkan semua** | *(belum diatur)* | *(belum diatur)* | Mengumpulkan semua jendela monitor sekunder ke layar utama |
-| **Urungkan** | *(belum diatur)* | `Ctrl`+klik tengah | Mengembalikan jendela ke posisi semula sebelum perpindahan terakhir |
-| **Nomor layar** | *(belum diatur)* | *(belum diatur)* | Menampilkan nomor identifikasi di tengah setiap monitor |
+| **Urungkan** | `Ctrl+Alt+2` | `Ctrl`+klik tengah | Mengembalikan jendela ke posisi semula sebelum perpindahan terakhir |
+
+**Nomor layar** (`identify`) — Menampilkan nomor identifikasi di tengah setiap monitor.
+
+Jika Anda merekam gestur yang sama untuk aksi lain, gestur itu berpindah ke aksi baru. Saat memuat konfigurasi lama, gestur yang sudah Anda simpan diutamakan daripada gestur bawaan.
 
 ## Tentang 365 Open Source Plan
 

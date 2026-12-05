@@ -54,13 +54,13 @@
 
 ## 【UAC】提权自启
 
-- [ ] **全新配置首次手动启动**（删 settings.json + 删 Run 值 + `schtasks /Delete /TN WindowShuttle`）：主窗口出来、「开机自启」自动勾上、**不弹任何 UAC**。弹了就是缺陷：没签名的 exe 刚过完 SmartScreen 又要权限，是最强的劝退组合
+- [ ] 在没有 WindowShuttle 配置或自启项的测试账户首次手动启动：主窗口打开，「开机自启」未勾选，无 UAC 提示。
 - [ ] 首启处理完之后再启动一次：**不得**再弹 UAC
-- [ ] **提权任务已存在、只删 settings.json 再启动**：不弹 UAC，且**不得**把 `HKCU\...\Run` 值加回来。两种自启同时存在＝开机起两个实例。实测抓到过：首启那段代码曾经无条件写 Run 值
+- [ ] 测试账户已启用管理员自启时移走 settings.json 再启动：设置页仍显示管理员自启，无 UAC 提示，系统中只有原计划任务。
 - [ ] `--tray` 自启路径永远不弹 UAC
-- [ ] 勾「开机自启」→ 勾「以管理员身份」→ UAC 弹一次，同意后 `schtasks /Query /TN WindowShuttle` 查得到任务，且 `HKCU\...\Run` 里的值被删掉（两者互斥）
+- [ ] 先启用普通自启，再勾「以管理员身份」。同意 UAC 后可查到 `WindowShuttle.Startup.<当前用户 SID>` 任务，原 Run 项或启动文件夹快捷方式已移除。
 - [ ] **UAC 上点「否」**：复选框拨回未勾选。不能界面上勾着、系统里没有
-- [ ] 取消勾选「以管理员身份」→ 又一次 UAC → 任务被删；「开机自启」仍勾着的话 Run 值回来
+- [ ] 取消勾选「以管理员身份」并同意 UAC 后，计划任务被移除。若仍启用普通自启，安装版恢复 Run 项，ZIP 版恢复启动文件夹快捷方式。
 - [ ] **重启电脑**：静默以管理员身份进托盘（任务管理器「提升」列），**没有** UAC 弹窗
 
 ## 【提权】UIPI 死区
@@ -183,22 +183,26 @@
 | 抬升的两步法、置顶豁免、KeepBelow | `RaiseTests` `RaiseCoversForegroundTests` |
 | 出厂手势表、重复绑定、裸按钮策略、老配置迁移 | `SettingsStoreTests` `ChordPolicyTests` |
 | 钩子的吞咽账本、装不装钩子、跑在哪个线程 | `MouseChordSwallowTests` `MouseChordServiceTests` |
-| 自启注册表格式、路径引号、任务回读、未知状态不写入、模拟 UAC 同意/拒绝与任务失败回滚 | `StartupRegistrationTests` |
+| 自启注册表格式、路径引号、任务回读、只读查询不存在的计划任务、未知状态不写入、模拟 UAC 同意/拒绝与任务失败回滚 | `StartupRegistrationTests` |
 | 发布标签输入、重复发布与版本倒退、第二页 release 的预检 | `ReliabilityRegressionTests` 中的发布策略回归 |
 | 提示卡该不该响、错误 vs 可点、托盘菜单顺序 | `TrayNotifyRulesTests` `TrayMenuTests` |
 | 窗口尺寸记忆、1080p150 不溢出、最小尺寸下的可见性（**逐语言**，不只默认那门） | `MainWindowBoundsTests` `MainWindowCompactLayoutTests` |
 | 分列门槛：动作名在任何宽度下都不被裁成省略号 | `MainWindowCompactLayoutTests` |
 | 键位区不是键盘陷阱（Tab 进得去也出得来） | `MainWindowAccessibilityTests` |
 | 标题栏的控件不互相压住（GitHub 按钮与更新菜单各有独立命中区） | `MainWindowTitleBarTests` |
+| 地图条目标题：超长时由条目自己画省略号（不被卡片硬裁）、40 字上限不劈开 emoji | `MainWindowChipLayoutTests` |
 | 悬停 / 聚焦那一行要能跟常态分得开 | `AppThemeContrastTests` |
 | 对比度、非颜色状态标记、浮层置顶位 | `*ContrastTests` `MainWindowAccessibilityTests` `OverlayTopmostTests` |
 | RTL 下地图不镜像 | `MainWindowRtlTests` |
-| 18 门语言键集齐全、无未引用键 | `StringsCoverageTests` |
+| 18 门语言键集齐全、无未引用键、每条译文的占位符与源文一致 | `StringsCoverageTests` |
 | CLI 参数校验的退出码 | CI 的 `Exit codes (argument validation)` 一步 |
 | 每扇窗的 XAML 真的能布局出来 | CI 的 `--smoke` |
 | 撤销身份跨进程验证、同进程窗口替换、旧快照及恢复文件安全退化、身份查询失败、逐步落位复核与撤销往返 | `UndoIdentityTests` |
+| 配置读坏时先保留原文件再回落默认 | `SettingsStoreTests` |
 | 更新提取的中断、重试及完成标记检测 | `UpdateCacheTests` |
-| 两个发布 ZIP 的 x64 架构、解包字节及窗口布局 | 标签 CI 与本地共用的 `tools/package-release.ps1` |
+| 四个发布 ZIP 的 PE 架构与解包字节、x64 和 ARM64 各自的窗口布局、x64 静默安装与卸载保留配置 | 标签 CI 与 `tools/package-release.ps1` |
+| 卸载只清除指向安装副本的普通自启项、检测指向安装副本的提权任务 | `StartupRegistrationTests`，使用独立注册表子键及任务回读替身 |
+| 上传资产的摘要、公开下载的文件和最新版本指向 | 标签 CI 的发布步骤 |
 
 > 地图自动跟随、缩回再拖大、键盘成功录制态、中性不可搬文案、长标题 ToolTip 目前仍是手工项（见上面的【人眼】）；不要把它们误写成已有自动化。
 
@@ -206,6 +210,7 @@
 ## 可靠性修复的验证边界
 
 - 【UAC】从可写便携目录及受保护目录中的已发布单文件分别设置提权自启（包含空格、中文路径），同意、拒绝创建和删除任务。回读当前用户、交互式最高权限、实际 exe 路径与 --tray；带外层引号的旧路径不应误报。关闭后任务与 Run 值都清除，真实注销登录后确认托盘及管理员令牌。注册/回读的替身测试不代表真实 UAC 或登录触发已验收。
+- 【人眼】【UAC】在中文 Windows 检查安装和卸载界面均为英文。先用旧安装包安装，再用新版原地升级，检查快捷方式、版本和配置。安装副本启用提权自启后，先取消卸载确认并检查自启仍在，再确认卸载。取消清理任务的 UAC 应保留安装；同意后应移除该副本并保留配置。
 - 【硬件】检查竖排及 2×2 混合 DPI 桌面上的地图方位、小工作区的按钮可达性。
 - 【真手】按住方向手势期间目标关闭或被遮挡，再松开，确认不会移动后来占据按下点的窗口。
 - 【提权】普通终端向提权驻留实例发送 CLI，确认合法命令及权限失败报告。

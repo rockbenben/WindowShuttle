@@ -109,15 +109,20 @@ public partial class MainWindow : FluentWindow
     private int _cursorMonitorIndex = -1;
     private bool _loaded;
 
-    public MainWindow()
+    public MainWindow() : this(inspectStartup: false) { }
+
+    internal MainWindow(bool inspectStartup, Func<StartupState?>? readStartup = null,
+        Func<StartupOperation, Task<StartupResult>>? changeStartup = null)
     {
+        _readStartup = readStartup ?? (() => ElevatedStartup.IsHelperPending ? null : ElevatedStartup.ReadState());
+        _changeStartup = changeStartup ?? (operation => ElevatedStartup.ChangeAsync(operation, ElevatedStartup.Options));
         InitializeComponent();
         // 排版方向逐窗口设：不能用 OverrideMetadata 一次性覆盖 typeof(Window)，
         // 那会撞坏 WPF 自己的 Window 静态构造函数（见 App.OnStartup 的注释）。
         FlowDirection = Strings.Flow;
         UpdatesMenu.ContextMenu.FlowDirection = FlowDirection;
         BuildActionRows();
-        LoadToggles();
+        LoadToggles(inspectStartup);
         ApplyTheme();
         // ToolTip 第一行是语义文本（Repo_Tip），第二行是去掉协议头的 URL 备查——
         // 裸链接单独当提示是给机器看的，不是给悬停的人看的。
@@ -198,6 +203,10 @@ public partial class MainWindow : FluentWindow
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 
+    /// <summary>Win10 只认这个旧编号。20 是 Win11 build 22000 才加的，Win10 上会返回错误码并
+    /// **静默**保持浅色——不判返回值的话就是"Win11 好好的、Win10 上窗口边框还是亮的"。</summary>
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10 = 19;
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
 
@@ -209,8 +218,10 @@ public partial class MainWindow : FluentWindow
         var h = new WindowInteropHelper(this).Handle;
         if (h == 0) return;
         int dark = AppTheme.IsDark ? 1 : 0;
-        DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
-
+        int hr = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        // 失败只有一个原因：这台系统不认识 20（Win10）。补一次旧编号，Win11 上这条不会走到。
+        if (hr != 0)
+            DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10, ref dark, sizeof(int));
     }
 
     // §window-bounds 起手式几何全用物理像素直接 SetWindowPos，不假手 WPF 的 DIP 换算——跟
@@ -368,14 +379,9 @@ public partial class MainWindow : FluentWindow
     }
 
     // ---------- 开关与语言 ----------
-    private void LoadToggles()
+    private void LoadToggles(bool inspectStartup)
     {
-        // 自启有两种落地（HKCU\Run / 提权计划任务，见 StartupRegistration 的类注释），
-        // 「开机自启」这一格反映的是"有没有任何一种"，「以管理员身份」反映的是"是不是提权那种"。
-        bool elevated = StartupRegistration.GetElevated();
-        StartupBox.IsChecked = elevated || StartupRegistration.Get();
-        ElevatedStartupBox.IsChecked = elevated;
-        ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+        if (inspectStartup) _ = RefreshStartupAsync();
         SkipFsBox.IsChecked = App.Cfg.SkipFullscreen;
         RescueBox.IsChecked = App.Cfg.RescueOnDisplayChange;
         TrayBox.IsChecked = App.Cfg.CloseToTray;
@@ -390,16 +396,19 @@ public partial class MainWindow : FluentWindow
 
     private async void OnToggle(object sender, RoutedEventArgs e)
     {
-        if (!_loaded) return;
         if (sender == StartupBox || sender == ElevatedStartupBox)
         {
+            if (StartupRepair is not null) UpdateStartupRepair();
+            if (!_loaded) return;
             try { await ApplyStartupMode(); }
             catch (Exception ex)
             {
                 App.Log("自启设置", ex);
                 NotificationOverlay.Show(Strings.Lf("Startup_Failed", ex.Message), isError: true);
             }
+            return;
         }
+        if (!_loaded) return;
         App.Cfg.SkipFullscreen = SkipFsBox.IsChecked == true;
         App.Cfg.RescueOnDisplayChange = RescueBox.IsChecked == true;
         App.Cfg.CloseToTray = TrayBox.IsChecked == true;
@@ -461,8 +470,9 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    /// <summary>打开解压出来的新程序所在的文件夹。</summary>
-    private static void OpenFolder(string? exePath)
+    /// <summary>打开解压出来的新程序所在的文件夹。internal：开机检查更新那条路也要给同一张
+    /// 可点击的提示卡（见 App.CheckForUpdatesOnStartup），两个入口不能一个能点一个不能。</summary>
+    internal static void OpenFolder(string? exePath)
     {
         if (string.IsNullOrWhiteSpace(exePath)) return;
         try
@@ -481,114 +491,101 @@ public partial class MainWindow : FluentWindow
         return v == null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
-    /// <summary>把两个自启复选框读成三态（关 / 普通 / 提权）落到系统里。提权那档要过 UAC，
-    /// 用户点「否」时必须把复选框拨回真实状态——界面上勾着、系统里没有，是最阴的一种谎。
-    ///
-    /// _applyingStartup 挡重入：拨回复选框会再触发 OnToggle。</summary>
     private bool _applyingStartup;
+    private StartupState? _startupState;
+    private StartupMode? _startupDraft;
+    private readonly Func<StartupState?> _readStartup;
+    private readonly Func<StartupOperation, Task<StartupResult>> _changeStartup;
 
-    // Keep UAC outside regression tests while exercising the actual state transition below.
-    internal Func<bool, Task<bool>> ChangeElevatedStartup = SetElevatedOffUiThread;
+    private StartupMode SelectedStartupMode => StartupBox.IsChecked != true ? StartupMode.Off
+        : ElevatedStartupBox.IsChecked == true ? StartupMode.Administrator : StartupMode.Plain;
 
-    /// <summary>把 SetElevated 挪出 UI 线程跑，并等它的结果。
-    ///
-    /// 它内部是 <c>WaitForExit(30000)</c>——UAC 同意框弹着的这段时间**全在这一句里**。放在 UI 线程上
-    /// 等于让刚打开的主窗口停止泵消息：窗口变白、标题被 Windows 加上「未响应」，用户犹豫多久就白多久
-    /// （最长 30 秒）。首次运行那条路更难看，窗口刚出来就僵在那儿。
-    ///
-    /// 用显式 STA 线程而不是 Task.Run：SetElevated 走的是 ShellExecute（UseShellExecute + runas），
-    /// 那是 COM 的地盘，STA 才是它的正经居所。线程池给的是 MTA，虽然 .NET 会在内部帮忙转一道，
-    /// 但这种事没必要赌——几行代码换一个不用查文档就能确信的前提。</summary>
-    private static Task<bool> SetElevatedOffUiThread(bool on)
+    private bool CanRepairStartup() => !_applyingStartup &&
+        _startupState is { NeedsRepair: true } state && SelectedStartupMode == state.Mode;
+
+    private void UpdateStartupRepair() => StartupRepair.IsEnabled = CanRepairStartup();
+
+    private async Task ReadStartupStateAsync(StartupMode? draft = null)
     {
-        var done = new TaskCompletionSource<bool>();
-        var t = new Thread(() =>
-        {
-            try { done.SetResult(StartupRegistration.SetElevated(on)); }
-            catch (Exception e) { done.SetException(e); }
-        }) { IsBackground = true };
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        return done.Task;
-    }
-
-    internal async Task ApplyStartupMode()
-    {
-        if (_applyingStartup) return;
-        _applyingStartup = true;
-        StartupBox.IsEnabled = false;
-        ElevatedStartupBox.IsEnabled = false;
+        ShowStartupState(null, draft);
+        StartupRefresh.IsEnabled = false;
         try
         {
-            bool wantStartup = StartupBox.IsChecked == true;
-            bool wantElevated = wantStartup && ElevatedStartupBox.IsChecked == true;
-            var state = StartupRegistration.QueryElevated();
-            if (!state.Definite) throw new IOException("Startup task WindowShuttle: cannot read its state; see crash.log for the system error.");
-            bool haveElevated = state.Ok;
-
-            if (wantElevated && !haveElevated)
-            {
-                if (!await ChangeElevatedStartup(true))             // UAC 被拒：拨回去
-                    ElevatedStartupBox.IsChecked = false;
-            }
-            else if (!wantElevated && haveElevated)
-            {
-                if (await ChangeElevatedStartup(false))
-                    // 任务真的删掉了，复选框也得跟上。原来这里什么都不做——取消「开机自启」会连带
-                    // 删掉提权任务，而「以管理员身份」那一格仍然勾着（只是变灰）。用户接着重新勾上
-                    // 「开机自启」、只想要普通自启，wantElevated 却从那个陈旧的勾算出 true，于是**冒出
-                    // 一个他没要求的 UAC**，还把提权任务又建了回去。重启一次 LoadToggles 会读出真实
-                    // 状态，于是同一串操作的结果取决于中间有没有重启过——最难查的那种不一致。
-                    ElevatedStartupBox.IsChecked = false;
-                else                                                 // 删任务也要 UAC；被拒就拨回真实状态
-                {
-                    ElevatedStartupBox.IsChecked = true;
-                    StartupBox.IsChecked = true;
-                }
-            }
-
-            // 普通 Run 值：只在"要自启且不是提权那种"时存在（两种方式互斥，否则开机起两个实例）。
-            var after = StartupRegistration.QueryElevated();
-            if (!after.Definite) throw new IOException("Startup task WindowShuttle: cannot read its state after switching; see crash.log for the system error.");
-            bool elevatedNow = after.Ok;
-            StartupRegistration.Set(StartupBox.IsChecked == true && !elevatedNow);
-            ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+            ShowStartupState(await Task.Run(_readStartup), draft);
         }
-        catch
+        catch (Exception ex)
         {
-            var actual = StartupRegistration.QueryElevated();
-            StartupBox.IsChecked = StartupRegistration.Get() || actual.Ok;
-            ElevatedStartupBox.IsChecked = actual.Ok;
-            throw;
+            App.Log("Read startup state", ex);
+        }
+        finally { StartupRefresh.IsEnabled = true; }
+    }
+
+    private void ShowStartupState(StartupState? state, StartupMode? draft = null)
+    {
+        _startupState = state;
+        _startupDraft = state is null ? draft : null;
+        var selectedMode = draft ?? state?.Mode ?? StartupMode.Off;
+        StartupBox.IsChecked = selectedMode != StartupMode.Off;
+        ElevatedStartupBox.IsChecked = selectedMode == StartupMode.Administrator;
+        StartupBox.IsEnabled = _startupState is not null;
+        ElevatedStartupBox.IsEnabled = StartupBox.IsEnabled && StartupBox.IsChecked == true;
+        StartupRefresh.Visibility = _startupState is null ? Visibility.Visible : Visibility.Collapsed;
+        StartupRepair.Visibility = _startupState is { NeedsRepair: true } ? Visibility.Visible : Visibility.Collapsed;
+        UpdateStartupRepair();
+    }
+
+    private async void RefreshStartup_Click(object sender, RoutedEventArgs e) => await RefreshStartupAsync();
+
+    internal async Task RefreshStartupAsync()
+    {
+        if (_applyingStartup) return;
+        var selectedMode = SelectedStartupMode;
+        var draft = _startupState is { } confirmed
+            ? selectedMode != confirmed.Mode ? selectedMode : (StartupMode?)null
+            : _startupDraft;
+        _applyingStartup = true;
+        try { await ReadStartupStateAsync(draft); }
+        finally
+        {
+            _applyingStartup = false;
+            UpdateStartupRepair();
+        }
+    }
+
+    private async void RepairStartup_Click(object sender, RoutedEventArgs e) => await ApplyStartupMode(repair: true);
+
+    internal async Task ApplyStartupMode(bool repair = false)
+    {
+        if (_applyingStartup || _startupState is not { } state || (repair && !CanRepairStartup())) return;
+        var mode = SelectedStartupMode;
+        _applyingStartup = true;
+        StartupBox.IsEnabled = ElevatedStartupBox.IsEnabled = StartupRepair.IsEnabled = false;
+        try
+        {
+            var operation = mode switch
+            {
+                StartupMode.Off => StartupOperation.Uninstall,
+                StartupMode.Plain => StartupOperation.Plain,
+                _ => repair || state.HasAdministratorTask ? StartupOperation.Repair : StartupOperation.Install
+            };
+            var result = await _changeStartup(operation);
+            if (result.Outcome is StartupOutcome.Failed or StartupOutcome.Uncertain)
+            {
+                App.Log("Change startup state", new IOException(result.Detail));
+                NotificationOverlay.Show(Strings.Lf("Startup_Failed",
+                    result.Detail?.Split('\n')[0] ?? ""), isError: true);
+            }
+            if (result.Outcome == StartupOutcome.Uncertain || result.Failure == StartupFailure.RollbackIncomplete)
+            {
+                ShowStartupState(null);
+            }
+            else await ReadStartupStateAsync();
         }
         finally
         {
             _applyingStartup = false;
-            StartupBox.IsEnabled = true;
-            ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+            UpdateStartupRepair();
         }
-    }
-
-    /// <summary>首次运行的出厂动作：**只**打开普通的开机自启，不碰提权那一档。
-    ///
-    /// 这里曾经把两格一起勾上、当场请求一次 UAC。那是为作者自己那台机器定的，放到公开发布上代价变了：
-    /// 新用户下载的是一个**没有代码签名**的 exe，先要过 SmartScreen 的「更多信息 → 仍要运行」，窗口
-    /// 刚出来又立刻弹一个 UAC 同意框——两道拦截连着来，对一个陌生小工具是很强的劝退信号。而这笔成本
-    /// 只有一部分人需要付：提权解决的是「管理员程序的窗口搬不动 / 它占前台时手势整体失效」，撞不到
-    /// 这两条的人根本用不着。
-    ///
-    /// 不做等于不告诉用户吗？不是——**发现路径本来就在**：真撞上限制时会弹一张可点的提示卡（见
-    /// TrayService.NotifyGesturesBlocked / Toast_AccessDenied），托盘菜单里也常驻「以管理员身份重启」，
-    /// 设置页那一格随时可勾。让需要的人在需要的那一刻自己开，比向所有人预收一次权限要诚实。
-    ///
-    /// 仍然走 ApplyStartupMode 而不是直接写注册表：互斥（Run 值与提权任务只能存一个）和 UAC 被拒回滚
-    /// 的规矩都在那里，这条路只是不去触发需要 UAC 的那个分支。已经有提权任务的机器（用户自己开过）
-    /// 也不会被这一句改回去——ElevatedStartupBox 由 LoadToggles 按系统真实状态填好，这里不动它。</summary>
-    internal async Task EnableStartupOnFirstRun()
-    {
-        StartupBox.IsChecked = true;
-        try { await ApplyStartupMode(); }
-        catch (Exception ex) { App.Log("首次自启设置", ex); }
     }
 
     /// <summary>确认框与重启的注入缝：测试替身用（同 <see cref="ApplyStartupMode"/> 把 UAC 结果

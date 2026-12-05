@@ -23,8 +23,8 @@
          还挂着滚动条，中间却空着一大片。这不是配色问题，是行定义的问题。
 
          现在：地图带的高度由桌面自己的长宽比算出来（MainWindow.Map.cs 的 DrawMonitors），夹在
-         [140,210] 且不超过窗口高度的 28%——一排三屏的桌面得到矮带，上下错位的得到高带，跟真实
-         桌面同形。动作区吃掉剩下的全部，七张卡片在可用宽度 ≥760 DIP 时排两列四行，默认尺寸下
+         [140, 320] 且不超过窗口高度的 32%——一排三屏的桌面得到矮带，上下错位的得到高带，跟真实
+         桌面同形。动作区吃掉剩下的全部，动作区宽 ≥870 DIP 时七张卡片排两列四行，默认尺寸下
          不出滚动条。设置条 Auto 钉底。
 
          这两块的高度是同一份余额的两头：第一版给地图 34%，动作区就只剩一张半卡片，等于把原来的
@@ -148,18 +148,50 @@
                          MaxHeight 不生效，Auto 也就不会画出滚动条。 -->
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top">
+                            <!-- 设置栏的折叠开关。**不吃平台强调色。** WPF-UI 给裸 ToggleButton 的选中态
+                                 直接拿强调色填底，而标签文字落在那个前景上两种主题都不够 4.5:1（实测浅色
+                                 3.48:1、深色 2.13:1）——它偏偏还是"展开设置（含自启/UAC）"的唯一入口。
+                                 这里给一支最小模板：常态透明、悬停/展开只用控件填充色的两级、文字用正文色，
+                                 展开与否由 chevron 和浅底一起表达。颜色全部走 WPF-UI 的语义 token，所以跟着
+                                 主题翻转，不需要 AppTheme 再管这一块。
+                                 chevron 的方向按 Fluent 披露惯例：收起朝下（点它会从下面展开），展开朝上。 -->
                             <ToggleButton x:Name="SettingsToggle" DockPanel.Dock="Left" IsChecked="True"
                                           Padding="6,2" MinHeight="24" VerticalAlignment="Center"
+                                          Background="Transparent" BorderBrush="Transparent" Cursor="Hand"
                                           AutomationProperties.Name="{loc:Loc Settings_Title}" Click="OnSettingsToggle">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Shell" CornerRadius="4" BorderThickness="1"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+                                                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Shell" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{loc:Loc Settings_Title}"/>
-                                    <TextBlock Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="10">
+                                    <TextBlock Text="{loc:Loc Settings_Title}"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                    <TextBlock Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="10"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Text" Value="&#xE70E;"/>
+                                                <Setter Property="Text" Value="&#xE70D;"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsChecked, ElementName=SettingsToggle}" Value="True">
-                                                        <Setter Property="Text" Value="&#xE70D;"/>
+                                                        <Setter Property="Text" Value="&#xE70E;"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -232,6 +264,10 @@
                                         <CheckBox x:Name="ElevatedStartupBox" Content="{loc:Loc Settings_StartupElevated}"
                                                   Margin="0,2,0,2" ToolTip="{loc:Loc Settings_StartupElevated_Tip}"
                                                   Checked="OnToggle" Unchecked="OnToggle"/>
+                                        <Button x:Name="StartupRefresh" Content="{loc:Loc Main_Refresh}" Click="RefreshStartup_Click"
+                                                Margin="8,0,0,0" Visibility="Collapsed"/>
+                                        <Button x:Name="StartupRepair" Content="{loc:Loc Startup_Repair}" Click="RepairStartup_Click"
+                                                Margin="8,0,0,0" Visibility="Collapsed" IsEnabled="False"/>
                                     </StackPanel>
                                 </WrapPanel>
                             </DockPanel>

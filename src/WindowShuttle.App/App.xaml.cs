@@ -57,8 +57,6 @@ public partial class App : Application
     {
         base.OnStartup(e);
         HookCrashHandlers();                           // 第一件事：之后每一步抛的异常都要有地方记
-        // 首次运行的判据要在 Load 之前取：Load 不写盘，但后面首启初始化会写一份出来当"来过了"的戳。
-        bool firstRun = !File.Exists(SettingsStore.DefaultPath);
         Cfg = SettingsStore.Load(SettingsStore.DefaultPath);
         Strings.ApplyCulture(Cfg.Language);            // 必须在建任何窗口之前（§12）
         // RTL **不能**走 FlowDirectionProperty.OverrideMetadata(typeof(Window), ...)。
@@ -82,7 +80,7 @@ public partial class App : Application
             (theme, _) => AppTheme.Apply(theme == Wpf.Ui.Appearance.ApplicationTheme.Dark);
         Wpf.Ui.Appearance.ApplicationThemeManager.ApplySystemTheme();
 
-        // --tray：只有开机自启那条注册表项会带它（见 StartupRegistration）。手动双击 exe 的人
+        // --tray：只有开机自启那条注册表项会带它。手动双击 exe 的人
         // 期待的是"看见这个程序"，而不是它悄悄躲进托盘——那读起来就是"打开了却自己最小化"。
         // 开机自启则相反：谁也不想每次开机被一扇窗糊脸。用一个参数把这两种意图分开。
         // 先剥掉它再交给 CliParser：它不是命令，留着会被当成乱参数打用法退出码 3。
@@ -178,10 +176,6 @@ public partial class App : Application
         }
 
         // ④ 驻留模式：托盘常驻；手动启动时把主窗口摆出来，只有开机自启（--tray）才不打扰
-        // 自启项的内容体检，放在这里而不是等用户去动复选框：升级和"把 exe 挪个地方"这两件事都不会
-        // 经过设置页，而它们都会让那一行失效或行为倒退（见 RepairRunValue）。一次注册表读取，
-        // 不存在就立刻返回，不会替没开自启的人开自启。
-        StartupRegistration.RepairRunValue();
         CreateSink();
         _hotkeys = new HotkeyService(SinkHwnd, _sink!);
         _hotkeys.Pressed += a => RunBound(a, fromMouseGesture: false);
@@ -227,20 +221,6 @@ public partial class App : Application
         // %LOCALAPPDATA%\WindowShuttle\Updates\<版本>\，然后说一声新程序在哪。
         // 一次性的 CLI 执行到不了这里（那段路在前面就 return 了），那些活儿活不过一次检查。
         if (Cfg.CheckUpdates) _ = CheckForUpdatesOnStartup();
-
-        // ── 首次运行：只开普通自启，不碰提权那一档 ─────────────────────────────────────────
-        // 常驻型工具不自启等于每次开机都少一半功能，所以首启把「开机自启」勾上。
-        // 不在首启请求提权：提权买到的只是"管理员程序的窗口搬得动 / 它们占前台时手势不死"两件事，
-        // 撞不到这两条的人不必先付一次 UAC——一个未签名的 exe 先被 SmartScreen 拦、紧接着又被
-        // UAC 拦，是对陌生小工具最重的劝退组合。真撞上时应用会自己说：搬不动与手势失灵那两张
-        // 提示卡都可点，托盘菜单里也常驻「以管理员身份重启」；想让它长期生效，再来勾设置条那一格。
-        // 注册这件事本身交给 EnableStartupOnFirstRun：那里是互斥与 UAC 回滚的唯一实现，
-        // 界面才不会跟系统状态脱节。窗口没起来（手工跑 --tray 的全新安装）就整个跳过，连"来过了"的戳都不盖。
-        if (firstRun && _main is not null)
-        {
-            _ = _main.EnableStartupOnFirstRun();
-            SettingsStore.Save(SettingsStore.DefaultPath, Cfg);     // 盖"来过了"的戳，下次启动不再是首启
-        }
     }
 
     internal static (bool Acquired, nint Sink) AwaitInstance(Mutex mutex, Func<nint> findSink, TimeSpan timeout)
@@ -267,7 +247,11 @@ public partial class App : Application
     {
         var outcome = await UpdateService.RunAsync(WindowShuttle.App.MainWindow.AppVersion());
         if (outcome.Status != UpdateStatus.Ready) return;
-        NotificationOverlay.Show(Strings.Lf("Update_Ready", outcome.Version ?? "", outcome.ExePath ?? ""));
+        // 跟手动检查同一张卡、同一个出路：文案说的是"新程序在哪个文件夹"，那就得能点开它。
+        // 开机这条路径以前只弹一张不可点的卡，同一句话在两个入口上的行为不一样。
+        NotificationOverlay.Show(Strings.Lf("Update_Ready", outcome.Version ?? "", outcome.ExePath ?? ""),
+            actionable: true, isError: false,
+            onClick: () => WindowShuttle.App.MainWindow.OpenFolder(outcome.ExePath));
     }
 
     /// <summary>拔屏救援：显示器增减/换分辨率时驱动会连发好几次 DisplaySettingsChanged（逐屏重配），
@@ -366,10 +350,13 @@ public partial class App : Application
         // Closed（不是 Closing）才是窗口真正没了的时刻，在这里清空缓存，下次 ShowMain 会造一扇新的。
         if (_main is null)
         {
-            _main = new MainWindow();
+            _main = new MainWindow(inspectStartup: true);
             _main.Closed += (_, _) => _main = null;
         }
         _main.Show();
+        // 从托盘叫出来时窗口可能还停在上一次的最小化态：Show()/Activate() 只让它可见、可激活，
+        // 不会自己从最小化回来，用户看到的是任务栏按钮亮了一下而窗口没出来。
+        if (_main.WindowState == WindowState.Minimized) _main.WindowState = WindowState.Normal;
         _main.Activate();
     }
 

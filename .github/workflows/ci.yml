@@ -22,6 +22,14 @@ jobs:
           # setup-dotnet 会拿 /^\d+\.\d+\.[1-9]\d{2,}$/ 校验它，"10.0.0" 这种写法会直接抛错，
           # 不是"能跑但不好看"。所以改这一行之前 global.json 必须先改成完整版本号。
           global-json-file: global.json
+      - name: Verify the .NET 10 build SDK and application TFM
+        shell: pwsh
+        run: |
+          $sdk = dotnet --version
+          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected a stable .NET 10 SDK, got $sdk" }
+          Write-Host "Build SDK: $sdk"
+          $tfm = dotnet msbuild src/WindowShuttle.App/WindowShuttle.App.csproj -p:Configuration=Release -getProperty:TargetFramework
+          if ($LASTEXITCODE -or $tfm -cne 'net10.0-windows') { throw "Expected net10.0-windows, got $tfm" }
       # --minimum-expected-tests is Microsoft.Testing.Platform's own guard against a silent 0-test run
       # (a mis-loaded adapter can make a test run exit 0 with nothing executed). It replaces the trx
       # parsing this step used to do; see the test .csproj for the two properties that put xunit.v3
@@ -122,22 +130,17 @@ jobs:
           if ($p.ExitCode -and $p.ExitCode -ne 0) { Write-Error "--smoke exited $($p.ExitCode)"; exit 1 }
           Write-Host 'every window constructed and laid out'
 
-  release:
+  build-release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
     runs-on: windows-latest
     timeout-minutes: 20
-    # 发布这一步记成一次 deployment：仓库设置里有一个同名 environment。
-    # ⚠️ 它**没有配 required reviewers**——推 tag 仍然直接发布，没有人工闸。
-    # 要加闸就到这个 environment 的保护规则里加 reviewers，那时 tag 推送会停下来等人批。
-    concurrency:
-      group: release-publication
-      cancel-in-progress: false
-    environment: release
+    outputs:
+      signing: ${{ steps.package.outputs.signing }}
     permissions:
-      contents: write
-      id-token: write        # attest 那步拿 OIDC 令牌去签来源证明
-      attestations: write    # 把证明写回仓库
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -150,6 +153,186 @@ jobs:
           # setup-dotnet 会拿 /^\d+\.\d+\.[1-9]\d{2,}$/ 校验它，"10.0.0" 这种写法会直接抛错，
           # 不是"能跑但不好看"。所以改这一行之前 global.json 必须先改成完整版本号。
           global-json-file: global.json
+      - name: Publish (self-contained + framework-dependent, x64 + ARM64)
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
+          $sdk = dotnet --version
+          if ($LASTEXITCODE -or $sdk -notmatch '^10\.0\.\d+$') { throw "Expected a stable .NET 10 SDK, got $sdk" }
+          Write-Host "Build SDK: $sdk"
+          $v = $env:RELEASE_TAG.Substring(1)
+          $project = 'src/WindowShuttle.App/WindowShuttle.App.csproj'
+          foreach ($profile in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
+            $settings = dotnet msbuild $project -p:Configuration=Release -p:PublishProfile=$profile -p:Version=$v '-getProperty:TargetFramework,RuntimeIdentifier,SelfContained,PublishSingleFile,PublishTrimmed,PublishAot'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $props = (ConvertFrom-Json -InputObject ($settings -join [char]10)).Properties
+            $rid = $profile -replace '-needs-dotnet10$', ''
+            $selfContained = if ($profile -eq $rid) { 'true' } else { 'false' }
+            if ($props.TargetFramework -cne 'net10.0-windows' -or $props.RuntimeIdentifier -cne $rid -or
+                $props.SelfContained -ne $selfContained -or $props.PublishSingleFile -ne 'true' -or
+                $props.PublishTrimmed -eq 'true' -or $props.PublishAot -eq 'true') {
+              throw "Unexpected publish settings for $profile - $($settings -join ' ')"
+            }
+            dotnet publish $project -c Release -p:PublishProfile=$profile -p:Version=$v --nologo
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Azure login (for signing)
+        if: vars.AZURE_CLIENT_ID != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign published executables
+        if: vars.AZURE_CLIENT_ID != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\src\WindowShuttle.App\bin\Release\publish-x64\WindowShuttle.exe
+            ${{ github.workspace }}\src\WindowShuttle.App\bin\Release\publish-x64-needs-dotnet10\WindowShuttle.exe
+            ${{ github.workspace }}\src\WindowShuttle.App\bin\Release\publish-arm64\WindowShuttle.exe
+            ${{ github.workspace }}\src\WindowShuttle.App\bin\Release\publish-arm64-needs-dotnet10\WindowShuttle.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Build installer (Inno Setup 6)
+        id: installer
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path -LiteralPath $compiler)) {
+            $versions = choco search innosetup --exact --all-versions --limit-output
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $version = $versions | ForEach-Object {
+              if ($_ -match '^innosetup\|(6\.\d+\.\d+)$') { [version]$Matches[1] }
+            } | Sort-Object -Descending | Select-Object -First 1
+            if (-not $version) { throw 'No stable Inno Setup 6.x available' }
+            choco install innosetup --version="$version" --allow-downgrade --no-progress -y
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          ./tools/build-installer.ps1 -Tag $env:RELEASE_TAG -Compiler $compiler -OutputDirectory dist/release
+      - name: Sign installer before hashing
+        if: vars.AZURE_CLIENT_ID != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: ${{ steps.installer.outputs.asset }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Smoke installed application and uninstall
+        env:
+          INSTALLER: ${{ steps.installer.outputs.asset }}
+        shell: pwsh
+        run: |
+          # Exercise the per-user installer in a fresh, non-elevated profile.
+          $stage = Join-Path ([Environment]::GetFolderPath('CommonDocuments')) ("WindowShuttle-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -LiteralPath $env:INSTALLER -Destination "$stage/setup.exe"
+          Copy-Item -LiteralPath tools/test-installed-release.ps1,tools/test-release-smoke.ps1 -Destination $stage
+          $expected = (Get-FileHash 'src/WindowShuttle.App/bin/Release/publish-x64/WindowShuttle.exe').Hash
+          $name = 'ws-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+          $password = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'aA!4') -AsPlainText -Force
+          $user = New-LocalUser -Name $name -Password $password
+          try {
+            $group = Get-LocalGroup -SID 'S-1-5-32-545'
+            if ($user.SID -notin (Get-LocalGroupMember -Group $group).SID) { Add-LocalGroupMember -Group $group -Member $user }
+            icacls $stage /grant "*$($user.SID):(OI)(CI)RX"
+            if ($LASTEXITCODE) { throw 'Could not grant the test account read access' }
+            $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $password)
+            $log = Join-Path $env:RUNNER_TEMP 'installer-smoke'
+            $arguments = '-NoProfile -NonInteractive -File "./test-installed-release.ps1" -Installer "./setup.exe" -ExpectedHash ' + $expected
+            $test = Start-Process (Get-Command pwsh).Source -Credential $credential -LoadUserProfile -WorkingDirectory $stage -ArgumentList $arguments -WindowStyle Hidden -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" -Wait -PassThru
+            Get-Content "$log.out","$log.err"
+            if ($test.ExitCode) { throw "Standard-user installer smoke exited $($test.ExitCode)" }
+          } finally { Remove-LocalUser -SID $user.SID }
+      - name: Package and verify unpacked builds
+        id: package
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          INSTALLER: ${{ steps.installer.outputs.asset }}
+          REQUIRE_SIGNING: ${{ vars.AZURE_CLIENT_ID != '' }}
+        run: |
+          ./tools/package-release.ps1 -Tag $env:RELEASE_TAG -Installer $env:INSTALLER -OutputDirectory dist/release -RequireSigning:($env:REQUIRE_SIGNING -eq 'true')
+      # 比 SHA256SUMS 强一档：sums 和它校验的文件挂在同一个 release 页上，能换资产的人也能换 sums。
+      # 来源证明存在 GitHub 那边，用户 `gh attestation verify <文件> -R rockbenben/WindowShuttle`
+      # 验的是「这个文件确实由本仓库这条 workflow 构建」。两者串起来用，不是二选一。
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: dist/release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: ${{ steps.package.outputs.files }}
+          if-no-files-found: error
+          compression-level: 0
+
+  verify-arm64:
+    needs: build-release
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: release-smoke
+      - name: Smoke both native ARM64 packages
+        shell: pwsh
+        working-directory: release-smoke
+        run: |
+          if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'Expected native ARM64 Windows' }
+          $checksums = Get-Content -LiteralPath SHA256SUMS.txt
+          foreach ($form in '', '-needs-dotnet10') {
+            $zip = "WindowShuttle-$env:TAG-win-arm64$form.zip"
+            $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($checksums -cnotcontains "$hash  $zip") { throw "Checksum mismatch: $zip" }
+            $root = [IO.Directory]::CreateTempSubdirectory('wpf-smoke-').FullName
+            $app = Join-Path $root 'app'
+            Expand-Archive -LiteralPath $zip -DestinationPath $app
+            $temp = (New-Item -ItemType Directory -Path (Join-Path $root 'temp')).FullName
+            $data = (New-Item -ItemType Directory -Path (Join-Path $root 'data')).FullName
+            $environment = @{ TEMP=$temp; TMP=$temp; APPDATA=$data; LOCALAPPDATA=$data; DOTNET_BUNDLE_EXTRACT_BASE_DIR=(Join-Path $root 'bundle') }
+            $process = Start-Process (Join-Path $app 'WindowShuttle.exe') -ArgumentList '--smoke' -WorkingDirectory $app -Environment $environment -PassThru -WindowStyle Hidden
+            if (-not $process.WaitForExit(90000)) { $process.Kill(); throw "Smoke timed out: $zip" }
+            $marker = Join-Path $temp 'windowshuttle-smoke.txt'
+            if ($process.ExitCode -or -not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne 'OK') {
+              throw "Smoke failed: $zip"
+            }
+          }
+
+  release:
+    needs: [build-release, verify-arm64]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    concurrency:
+      group: release-publication
+      cancel-in-progress: false
+    # The release environment records the deployment. Add environment reviewers to require approval.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
       - name: Validate release intent
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -163,86 +346,95 @@ jobs:
           $pages = $json | ConvertFrom-Json -NoEnumerate
           $releases = @($pages | ForEach-Object { $_ })
           ./tools/release-policy.ps1 -Tag $env:RELEASE_TAG -Releases $releases
-      - name: Publish (self-contained + framework-dependent, win-x64)
+      - name: Retrieve verified release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: dist/release
+      - name: Verify release manifest after artifact transfer
+        id: manifest
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         shell: pwsh
         run: |
-          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
-          $v = $env:RELEASE_TAG.Substring(1)
-          # 原生命令的非零退出不会中断 pwsh，runner 只看最后一行之后的 $LASTEXITCODE：不显式判一次，
-          # 「第一个 publish 失败 + 第二个成功」会以绿灯收场，Release 里少一个资产。
-          dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64 -p:Version=$v --nologo
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64-needs-dotnet10 -p:Version=$v --nologo
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Package and verify unpacked builds
-        id: package
-        shell: pwsh
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: ./tools/package-release.ps1 -Tag $env:RELEASE_TAG
-      # 比 SHA256SUMS 强一档：sums 和它校验的文件挂在同一个 release 页上，能换资产的人也能换 sums。
-      # 来源证明存在 GitHub 那边，用户 `gh attestation verify <文件> -R rockbenben/WindowShuttle`
-      # 验的是「这个文件确实由本仓库这条 workflow 构建」。两者串起来用，不是二选一。
-      - uses: actions/attest-build-provenance@v4
-        with:
-          subject-checksums: SHA256SUMS.txt
-      - name: Release
-        # Major-version tag on purpose: `v3` moves with each patch, which is how fixes arrive without
-        # anyone bumping anything.
+          $tag = $env:RELEASE_TAG
+          $names = @("WindowShuttle-$tag-setup.exe")
+          foreach ($arch in 'x64', 'arm64') {
+            $names += "WindowShuttle-$tag-win-$arch.zip", "WindowShuttle-$tag-win-$arch-needs-dotnet10.zip"
+          }
+          $expected = $names + 'SHA256SUMS.txt'
+          if (Compare-Object $expected @(Get-ChildItem -LiteralPath dist/release -File).Name -CaseSensitive) {
+            throw 'The transferred artifacts do not match the release inventory'
+          }
+          $checksums = Get-Content -LiteralPath dist/release/SHA256SUMS.txt -Raw
+          if ($checksums.Contains([char]13)) { throw 'Expected LF in SHA256SUMS.txt' }
+          $files = @($names | ForEach-Object { "dist/release/$_" })
+          $actual = $files | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+            '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf)
+          }
+          if ($checksums -cne (($actual -join [char]10) + [char]10)) { throw 'Checksum mismatch after artifact transfer' }
+          @('files<<END_ASSETS') + $files + 'dist/release/SHA256SUMS.txt' + 'END_ASSETS' >> $env:GITHUB_OUTPUT
+      - name: Upload release assets
+        id: upload
         uses: softprops/action-gh-release@v3
         with:
-          draft: false
+          draft: true
           overwrite_files: false
-          make_latest: false
           fail_on_unmatched_files: true
-          files: ${{ steps.package.outputs.files }}
-          # Picking a package happens on the download page, not in the README, so the note has to
-          # ride along with the release. GitHub appends the generated changelog after this body.
-          # No sizes in the copy — the download page prints each asset's real size next to it, and a
-          # number typed here goes stale the first time a dependency moves.
+          files: ${{ steps.manifest.outputs.files }}
           body: |
-            **Which package? / 下载哪个？**
+            **Downloads / 下载**
 
-            - `WindowShuttle-${{ github.ref_name }}-win-x64.zip` — .NET runtime included; unzip and run on any Windows 10/11 x64. Take this if you're unsure. / 内含 .NET 运行时，解压即用；拿不准、内网机、离线机就选它。
-            - `WindowShuttle-${{ github.ref_name }}-win-x64-needs-dotnet10.zip` — same app without the bundled runtime; needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) installed. / 同一个程序，只是不带运行时；需要电脑上已装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)。
-            - `WindowShuttle.exe` — the same build as the zip above, unzipped: click, run, or drop it over your existing WindowShuttle.exe to update. Windows will offer the runtime download if it is missing. / 就是上面那个不含运行时的版本，只是没打包：点开即用，也可直接覆盖现有的 WindowShuttle.exe 完成更新。缺运行时时 Windows 会自己提示下载。
+            - `WindowShuttle-${{ github.ref_name }}-setup.exe` installs for the current user on x64 and includes .NET. / x64 安装包，按用户安装，内含 .NET 运行时。
+            - `WindowShuttle-${{ github.ref_name }}-win-{x64,arm64}.zip` includes the .NET runtime. Pick x64 for Windows 10 or 11 x64, or ARM64 for Windows 11 on Arm. / 自包含便携版，解压即可运行。Windows 10 或 11 x64 选 x64，Windows 11 ARM 设备选 ARM64。
+            - ZIPs ending in `-needs-dotnet10.zip` require the matching [x64 or ARM64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). / 精简便携版需要已安装相同架构的 .NET 10 桌面运行时。
 
-            **Windows will warn on first run: this build is not code-signed.** Click *More info → Run anyway*. / **首次运行 Windows 会拦一下：这个构建没有代码签名。**点**更多信息 → 仍要运行**。
+            ${{ needs.build-release.outputs.signing }}
 
-            **Verifying the download:** `SHA256SUMS.txt` next to the assets covers every file here (LF line endings — `sha256sum -c SHA256SUMS.txt` works as-is on Linux/macOS/WSL). For provenance instead of a checksum: `gh attestation verify WindowShuttle.exe -R rockbenben/WindowShuttle`. / **校验下载的文件：** 旁边的 `SHA256SUMS.txt` 覆盖这里每一个文件（LF 行尾，Linux/macOS/WSL 上 `sha256sum -c SHA256SUMS.txt` 直接可用）。要来源证明而不是校验值：`gh attestation verify WindowShuttle.exe -R rockbenben/WindowShuttle`。
+            Check downloads against `SHA256SUMS.txt`. To verify build provenance, run `gh attestation verify WindowShuttle-${{ github.ref_name }}-setup.exe -R rockbenben/WindowShuttle`. / 可用 `SHA256SUMS.txt` 校验下载文件，并用上面的命令验证构建来源。
           generate_release_notes: true
-      # 把 release 发布出去，并显式把 `releases/latest` 指到它，然后自己确认一遍。
-      #
-      # ⚠️ **显式给 make_latest 不是多此一举**：GitHub 在「草稿转成已发布」时**不会**重算
-      # `releases/latest` 指向谁。2026-10-20 在 rclone-deck 上撞到过一次：release 已经是
-      # `draft=false`、`prerelease=false`、`published_at` 也填上了，`releases/latest` 却仍
-      # 返回旧版本，端点 `releases/latest/download/latest.json` 于是 404（旧 release 里没有
-      # 那个文件）——已装的应用从此收不到更新。
-      #
-      # 判据是**看 API 指到谁**，不是看 release 的字段：字段全对而指针没挪，端点照样 404。
-      # CDN 那层重定向会再滞后几分钟，属正常——这里判 API，不判 CDN。
-      - name: 发布这个 release，并把 latest 指到它
+      - name: Verify uploads and publish as latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_ID: ${{ steps.upload.outputs.id }}
+          ASSET_PATHS: ${{ steps.manifest.outputs.files }}
+        shell: pwsh
         run: |
-          set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
-          # ⚠️ **不能用 `releases/tags/<tag>` 找这条 release**：那个端点**不返回草稿**。
-          # 草稿只能从 release 列表里捞——列表按创建时间倒序，新建的草稿总在第一页。
-          id="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-                 --jq "first(.[] | select(.tag_name == \"${tag}\") | .id)")"
-          if [ -z "$id" ]; then
-            echo "::error::没找到 tag ${tag} 对应的 release"
-            exit 1
-          fi
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${id}" \
-            -F draft=false -f make_latest=true > /dev/null
-          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
-          if [ "$latest" != "$tag" ]; then
-            echo "::error::releases/latest 指着 ${latest}，不是 ${tag}"
-            exit 1
-          fi
-          echo "release ${tag} 已发布，releases/latest 指向它"
+          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases"
+          $draftJson = gh api "$endpoint/$env:RELEASE_ID"
+          if ($LASTEXITCODE) { throw 'Cannot read uploaded release' }
+          $draft = $draftJson | ConvertFrom-Json
+          if ($draft.tag_name -cne $env:RELEASE_TAG -or -not $draft.draft -or $draft.prerelease) {
+            throw 'Expected a draft for the stable release tag'
+          }
+          $files = @($env:ASSET_PATHS -split '\r?\n' | Where-Object { $_ })
+          $names = @($files | ForEach-Object { Split-Path -Leaf $_ })
+          if (Compare-Object $names @($draft.assets.name) -CaseSensitive) {
+            throw 'Uploaded asset inventory differs from the package manifest'
+          }
+          foreach ($file in $files) {
+            $name = Split-Path -Leaf $file
+            $asset = $draft.assets | Where-Object name -CEQ $name
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($asset.state -cne 'uploaded' -or $asset.digest -cne "sha256:$hash") {
+              throw "The uploaded bytes for $name differ from the verified build"
+            }
+          }
+
+          # Publishing a draft must explicitly move latest, which the updater uses.
+          gh api --method PATCH "$endpoint/$env:RELEASE_ID" -F draft=false -f make_latest=true | Out-Null
+          if ($LASTEXITCODE) { throw 'Could not publish release' }
+          $latest = gh api "$endpoint/latest" --jq .tag_name
+          if ($LASTEXITCODE -or $latest -cne $env:RELEASE_TAG) { throw "Latest points to $latest" }
+
+          $download = [IO.Directory]::CreateTempSubdirectory('windowshuttle-release-').FullName
+          gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --dir $download
+          if ($LASTEXITCODE) { throw 'Could not download published release' }
+          foreach ($file in $files) {
+            $name = Split-Path -Leaf $file
+            $downloadedFile = Join-Path $download $name
+            if ((Get-FileHash -LiteralPath $downloadedFile).Hash -ne (Get-FileHash -LiteralPath $file).Hash) {
+              throw "Published download differs from the verified build for $name"
+            }
+          }

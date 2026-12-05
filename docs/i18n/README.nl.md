@@ -4,6 +4,8 @@
 
 [⬇ Downloaden voor Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+Er zijn draagbare ZIP-bestanden voor x64 en ARM64 en een installatieprogramma voor x64.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · **Nederlands** · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,14 +24,17 @@
 
 | Actie | Sneltoets | Muisgebaar | Beschrijving |
 |---|---|---|---|
-| **Schermen wisselen** | `Win`+`Shift`+`X` | `Ctrl`+rechtsklik naar links | Wisselt alle vensters tussen het huidige scherm en het hoofdscherm |
-| **Voorste vensters wisselen** | `Win`+`Shift`+`Z` | `Ctrl`+rechtsklik naar rechts | Wisselt alleen de voorste vensters van beide schermen |
+| **Schermen wisselen** | `Ctrl+Alt+1` | `Alt`+middelklik | Wisselt alle vensters tussen het huidige scherm en het hoofdscherm |
+| **Voorste vensters wisselen** | *(niet toegewezen)* | `Alt`+rechtsklik | Wisselt alleen de voorste vensters van beide schermen |
 | **Naar hoofdscherm sturen** | *(niet toegewezen)* | *(niet toegewezen)* | Verplaatst het actieve venster naar het hoofdscherm |
 | **Naar volgende monitor sturen** | *(niet toegewezen)* | *(niet toegewezen)* | Verplaatst het venster naar de volgende monitor rechts |
 | **Per richting sturen** | *(alleen gebaar)* | `Ctrl`+rechtsklik vegen | Verplaatst het venster onder de cursor in de geveegde richting |
 | **Alles verzamelen** | *(niet toegewezen)* | *(niet toegewezen)* | Verzamelt alle vensters van secundaire schermen op het hoofdscherm |
-| **Ongedaan maken** | *(niet toegewezen)* | `Ctrl`+middelklik | Maakt de vorige verplaatsing ongedaan |
-| **Schermnummer** | *(niet toegewezen)* | *(niet toegewezen)* | Toont kort het identificatienummer op elk beeldscherm |
+| **Ongedaan maken** | `Ctrl+Alt+2` | `Ctrl`+middelklik | Maakt de vorige verplaatsing ongedaan |
+
+**Schermnummer** (`identify`) — Toont kort het identificatienummer op elk beeldscherm.
+
+Als je hetzelfde gebaar voor een andere actie opneemt, wordt het aan die actie toegewezen. Bij het laden van oudere instellingen hebben je opgeslagen gebaren voorrang op de standaardgebaren.
 
 ## Over het 365 Open-Source Plan
 

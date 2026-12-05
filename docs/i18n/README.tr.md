@@ -4,6 +4,8 @@
 
 [⬇ Windows için İndir](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+x64 ve ARM64 için taşınabilir ZIP paketleri ve x64 için kurulum programı bulunur.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · **Türkçe** · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,14 +24,17 @@
 
 | Eylem | Kısayol Tuşu | Fare Hareketi | Açıklama |
 |---|---|---|---|
-| **Ekranları takas et** | `Win`+`Shift`+`X` | `Ctrl`+sağ tık sola kaydır | Geçerli ekran ile ana ekran arasındaki tüm pencereleri takas eder |
-| **Öndeki pencereleri takas et** | `Win`+`Shift`+`Z` | `Ctrl`+sağ tık sağa kaydır | Yalnızca her iki ekranın en önündeki pencereleri takas eder |
+| **Ekranları takas et** | `Ctrl+Alt+1` | `Alt`+orta tıklama | Geçerli ekran ile ana ekran arasındaki tüm pencereleri takas eder |
+| **Öndeki pencereleri takas et** | *(atanmadı)* | `Alt`+sağ tıklama | Yalnızca her iki ekranın en önündeki pencereleri takas eder |
 | **Ana ekrana gönder** | *(atanmadı)* | *(atanmadı)* | Etkin pencereyi ana ekrana gönderir |
 | **Sonraki monitöre gönder** | *(atanmadı)* | *(atanmadı)* | Pencereyi sağdaki sonraki ekrana gönderir |
 | **Yöne göre gönder** | *(yalnızca hareket)* | `Ctrl`+sağ kaydırma | İmleç altındaki pencereyi kaydırılan yöndeki ekrana taşır |
 | **Tümünü topla** | *(atanmadı)* | *(atanmadı)* | Harici monitörlerdeki tüm pencereleri ana ekranda toplar |
-| **Geri al** | *(atanmadı)* | `Ctrl`+orta tıklama | Son taşıma işlemini geri alır ve pencereleri eski yerine getirir |
-| **Ekran numarası** | *(atanmadı)* | *(atanmadı)* | Her ekranın ortasında ekran numarasını kısaca gösterir |
+| **Geri al** | `Ctrl+Alt+2` | `Ctrl`+orta tıklama | Son taşıma işlemini geri alır ve pencereleri eski yerine getirir |
+
+**Ekran numarası** (`identify`) — Her ekranın ortasında ekran numarasını kısaca gösterir.
+
+Aynı hareketi başka bir eylem için kaydettiğinizde hareket yeni eyleme atanır. Eski ayarlar yüklenirken kayıtlı hareketleriniz varsayılanlardan önceliklidir.
 
 ## 365 Açık Kaynak Planı hakkında
 

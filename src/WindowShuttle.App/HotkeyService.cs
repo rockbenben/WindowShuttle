@@ -10,6 +10,12 @@ public enum HotkeyState { Registered, Unbound, Conflict }
 public sealed class HotkeyService : IDisposable
 {
     private const int WM_HOTKEY = 0x0312;
+
+    /// <summary>按住组合键时只发一次 WM_HOTKEY，不再按键盘重复率连发。</summary>
+    /// <remarks>少了它，按住 Ctrl+Alt+1 半秒就会把两块屏来回互换好几次，而每一次都重写那唯一一格
+    /// 撤销快照——用户只是想按一下，松手时却停在一个随机的一侧。Windows 7 起支持，本应用支持的系统
+    /// 都比它新。</remarks>
+    private const uint MOD_NOREPEAT = 0x4000;
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(nint hwnd, int id, uint mods, uint vk);
     [DllImport("user32.dll")]
@@ -50,7 +56,7 @@ public sealed class HotkeyService : IDisposable
             var g = HotkeyGesture.TryParse(raw);
             // 非空但解析不了 = 配置文件被手改坏了，按冲突处理让它在 UI 上显形，而不是静默当没绑
             if (g is null) { states[Actions[i]] = HotkeyState.Conflict; continue; }
-            bool r = RegisterHotKey(_hwnd, i + 1, g.Modifiers, g.VirtualKey);
+            bool r = RegisterHotKey(_hwnd, i + 1, g.Modifiers | MOD_NOREPEAT, g.VirtualKey);
             if (r) _registered.Add(i + 1);
             states[Actions[i]] = r ? HotkeyState.Registered : HotkeyState.Conflict;
         }

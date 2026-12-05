@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text.Json;
-using Microsoft.Win32;
 using WindowShuttle.Core;
 
 namespace WindowShuttle.App;
@@ -21,12 +20,7 @@ public sealed class Settings
     /// 托盘菜单和命令行都够得着。</summary>
     public bool RescueOnDisplayChange { get; set; } = false;
     public Dictionary<string, string> Hotkeys { get; set; } = [];
-    // 鼠标 chord 表，跟 Hotkeys 同构：键是 WindowShuttleAction 成员名，值是 MouseChordGesture.ToString()
-    // 或空串（未绑定）。全部默认空（§own-decision，见 docs/design-notes.md）：一个低级鼠标钩子没有
-    // RegisterHotKey 那种注册期冲突信号，装上就会静默拿走这个手势，不像热键那样能在设置页标红——
-    // 默认空是保住"绝不悄悄占用组合"这条原则的唯一办法。没有单独的注册表/别的落地点，就老老实实
-    // 待在 JSON 里。曾经是两个写死的 bool（MouseChordToPrimary/MouseChordSwapTop）；SettingsStore.Load
-    // 里把老配置那两个 bool 迁移进这张表，不让已经打开过的用户悄悄丢绑定。
+    // 空串表示用户清除了手势。只有缺失的动作才需要从旧版开关或出厂表补回。
     public Dictionary<string, string> MouseChords { get; set; } = [];
 
     // 主窗口最后一次的位置与尺寸，物理像素——跟 MonitorInfo.WorkArea 同一套坐标系（§window-bounds，
@@ -183,9 +177,15 @@ public static class SettingsStore
     public static void AssignMouseChord(Dictionary<string, string> chords, string actionKey, string gesture)
     {
         if (!string.IsNullOrEmpty(gesture))
-            foreach (var stolen in chords.Where(kv => kv.Key != actionKey && kv.Value == gesture)
-                                         .Select(kv => kv.Key).ToList())
-                chords[stolen] = "";
+        {
+            var recorded = MouseChordGesture.TryParse(gesture);
+            foreach (var (owner, binding) in chords)
+            {
+                if (owner == actionKey || string.IsNullOrEmpty(binding)) continue;
+                if (binding == gesture || (recorded is not null && MouseChordGesture.TryParse(binding) == recorded))
+                    chords[owner] = "";
+            }
+        }
         chords[actionKey] = gesture;
     }
 
@@ -198,41 +198,58 @@ public static class SettingsStore
             raw = File.Exists(path) ? File.ReadAllText(path) : null;
             s = raw is not null ? JsonSerializer.Deserialize<Settings>(raw) ?? new Settings() : new Settings();
         }
-        catch (Exception e) when (e is JsonException or IOException) { s = new Settings(); }
+        catch (Exception e) when (e is JsonException or IOException)
+        {
+            // 读坏（手改了一个逗号、同步盘/杀软短暂锁住）时回落默认没错，但**不能让它成为唯一一份**：
+            // 下一次保存（关窗就会写窗口位置）会把 settings.json 覆盖成默认值，用户手改的内容从此无门可寻。
+            // 所以先把原文件原样留一份，再回落。
+            PreserveUnreadableCopy(path);
+            s = new Settings();
+        }
 
         s.Hotkeys ??= [];                              // 显式 null（如手改配置）也回落到可补默认的状态
         foreach (var (k, v) in DefaultHotkeys())      // 老配置缺新动作时补默认
             s.Hotkeys.TryAdd(k, v);
 
-        s.MouseChords ??= [];
-        MigrateLegacyMouseChordBooleans(raw, s.MouseChords);
-        foreach (var (k, v) in DefaultMouseChords())
-            s.MouseChords.TryAdd(k, v);
-        DropDuplicateMouseChords(s.MouseChords);
-        DropUninstallableMouseChords(s.MouseChords);
         DropUnknownBindings(s.Hotkeys, HotkeyService.Actions);
-        DropUnknownBindings(s.MouseChords, MouseChordService.Actions);
+        s.MouseChords = LoadMouseChords(s.MouseChords, raw);
         return s;
     }
 
-    /// <summary>清掉那些**装不上钩子**的手势，让配置跟界面说同一件事。
-    ///
-    /// <see cref="MouseChordService.Installable"/> 会把"点击类动作绑了裸按钮"挡在门外（那会让全系统
-    /// 右键菜单消失）。但挡住的只是**装载**——设置页照着 settings.json 画键帽，于是那一格显示着
-    /// 「Right」、看上去绑得好好的，按下去却什么都不发生，而鼠标这侧没有冲突态可标，用户没有任何
-    /// 途径知道为什么。
-    ///
-    /// 与其让界面替一个永远不会响应的绑定站台，不如在读取时就清掉：那一格显示成未绑定——它本来
-    /// 就是未绑定。跟 <see cref="DropUnknownBindings"/> 同一个道理，配置文件不该声称一件不成立的事。</summary>
-    private static void DropUninstallableMouseChords(Dictionary<string, string> chords)
+    /// <summary>把读不出来的配置另存一份 <c>settings.json.corrupt-&lt;时间戳&gt;</c>。
+    /// 备份本身失败（文件正被独占、目录只读）不能挡住启动——它只是最后一条退路，不是启动前提。</summary>
+    private static void PreserveUnreadableCopy(string path)
     {
-        foreach (var name in MouseChordService.Actions)
+        try
         {
-            var raw = chords.GetValueOrDefault(name, "");
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            if (MouseChordGesture.TryParse(raw) is { } g && !MouseChordService.Installable(name, g))
+            if (!File.Exists(path)) return;   // "没有配置"是正常首启，不是损坏
+            File.Copy(path, $"{path}.corrupt-{DateTime.Now:yyyyMMdd-HHmmssfff}", overwrite: false);
+        }
+        catch (Exception) { /* 备份失败就退回"只有默认值"，至少不要连累启动 */ }
+    }
+
+    private static Dictionary<string, string> LoadMouseChords(Dictionary<string, string>? saved, string? raw)
+    {
+        var chords = new Dictionary<string, string>();
+        var claimed = new HashSet<MouseChordGesture>();
+
+        void AddMissing(string name, string? binding)
+        {
+            if (!chords.TryAdd(name, binding ?? "") || string.IsNullOrWhiteSpace(binding)) return;
+            // 保留手写文本供用户修正。只有能装载的绑定才占用这个组合。
+            if (MouseChordGesture.TryParse(binding) is { } gesture
+                && (!MouseChordService.Installable(name, gesture) || !claimed.Add(gesture)))
                 chords[name] = "";
         }
+
+        // 已保存的绑定先占位。同一份配置内的冲突按钩子的动作顺序处理，与 JSON 字段顺序无关。
+        foreach (var name in MouseChordService.Actions)
+            if (saved is not null && saved.TryGetValue(name, out var binding))
+                AddMissing(name, binding);
+        MigrateLegacyMouseChordBooleans(raw, AddMissing);
+        foreach (var (name, binding) in DefaultMouseChords())
+            AddMissing(name, binding);
+        return chords;
     }
 
     /// <summary>删掉配置里那些**已经不存在的动作**留下的绑定。
@@ -251,40 +268,8 @@ public static class SettingsStore
             table.Remove(orphan);
     }
 
-    /// <summary>同一个组合只能归一个动作，重复的一律清空——只留 <see cref="MouseChordService.Actions"/>
-    /// 顺序里最靠前的那一个，因为 Apply 正是按那个顺序灌字典、而 Resolve 取第一个命中的。
-    ///
-    /// 这不是防御性编程，是修一条真实的升级路径。上一版的默认表把 `Ctrl+右键` 给了「送去主屏」，
-    /// 这一版把同一个组合给了「按方向送」。老用户配置里 ToPrimary=Ctrl+Right 原样留着（TryAdd 只补
-    /// 缺失的键），上面那句又把 ToDirection=Ctrl+Right 加了进去；ToPrimary 在 Actions 里排在前面，
-    /// 于是永远赢——**这一版的主打手势对每一个升级上来的用户都是死的**，而设置页那一格照样画着
-    /// Ctrl+右键，鼠标这侧又没有冲突态可标（钩子没有 RegisterHotKey 那种注册期冲突信号）。
-    /// <see cref="MigrateLegacyMouseChordBooleans"/>（老版那两个 bool）会造出一模一样的重复。
-    ///
-    /// 清后面那个而不是前面那个：用户自己录过的绑定，优先于我们替他补进去的默认值。代价是老用户
-    /// 升级后「按方向送」是空的、得自己录一次——但那比"绑着却永远不响应"诚实，也比擅自改掉一个
-    /// 他已经在用的手势礼貌。按解析后的规范形比对，不是比字符串：手工写的 "right+ctrl"、"CTRL+Right"
-    /// 跟 "Ctrl+Right" 是同一个组合，逐字比会把它们当成两个而漏掉。</summary>
-    private static void DropDuplicateMouseChords(Dictionary<string, string> chords)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var name in MouseChordService.Actions)
-        {
-            var raw = chords.GetValueOrDefault(name, "");
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            // 解析不了的原样留着：这里不是校验入口，Apply 自己会忽略它（也才不会把用户写错的
-            // 一行悄悄抹成空、让他以为自己从没写过）。
-            if (MouseChordGesture.TryParse(raw) is not { } g) continue;
-            if (!seen.Add(g.ToString())) chords[name] = "";
-        }
-    }
-
-    /// <summary>老配置里 MouseChordToPrimary/MouseChordSwapTop 那两个 bool 已经从 Settings 类型上
-    /// 除名——JsonSerializer 反序列化时会直接无视 JSON 里认不出的字段，不补这一步，已经打开过这两个
-    /// 开关的用户配置文件会原样留着这两个键、却悄悄丢了绑定这件事本身。只能顶着原始 JSON 文本另外
-    /// 找一遍：某个键是 true，就把它翻译成 MouseChords 里对应动作的一条默认手势（照抄老版硬编码的
-    /// Ctrl+右键/Alt+右键），TryAdd——用户若已经在新表里自己录过同一个动作，新绑定优先，不覆盖。</summary>
-    private static void MigrateLegacyMouseChordBooleans(string? raw, Dictionary<string, string> chords)
+    /// <summary>旧版用两个独立开关保存手势，Settings 反序列化会忽略它们。打开过的开关需要参与补全。</summary>
+    private static void MigrateLegacyMouseChordBooleans(string? raw, Action<string, string> addMissing)
     {
         if (raw is null) return;
         try
@@ -293,10 +278,10 @@ public static class SettingsStore
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return;
             if (doc.RootElement.TryGetProperty("MouseChordToPrimary", out var ctrl)
                 && ctrl.ValueKind == JsonValueKind.True)
-                chords.TryAdd("ToPrimary", "Ctrl+Right");
+                addMissing("ToPrimary", "Ctrl+Right");
             if (doc.RootElement.TryGetProperty("MouseChordSwapTop", out var alt)
                 && alt.ValueKind == JsonValueKind.True)
-                chords.TryAdd("SwapTop", "Alt+Right");
+                addMissing("SwapTop", "Alt+Right");
         }
         catch (JsonException) { /* 坏 JSON 已经在上面的 Load 里回落到默认，这里静默跳过迁移 */ }
     }
@@ -307,253 +292,5 @@ public static class SettingsStore
         var tmp = path + ".tmp";                       // 同目录 = 同卷，Move 是原子的
         File.WriteAllText(tmp, JsonSerializer.Serialize(s, Opts));
         File.Move(tmp, path, overwrite: true);
-    }
-}
-
-/// <summary>开机自启的两种落地方式，二选一：
-///   · 普通——一条 HKCU\Run 注册表值，随当前用户权限启动；
-///   · 提权——一个 Run with highest privileges 的**计划任务**。建任务弹一次 UAC，之后每次开机
-///     都以管理员身份静默启动，不再有任何提示。
-///
-/// 提权那档解决的是这个程序在这类桌面上的两堵墙（都实测过）：管理员程序的窗口占前台时，我们的
-/// 低级鼠标钩子一个事件都收不到（所有手势整体哑掉）；不占前台时，SetWindowPos 也会被 UIPI 拒绝。
-/// 曾经试过绕（把左右手势交给系统的 Win+Shift 键），两头都撞死——**提权是唯一的完整解**，所以
-/// 值得把它的摩擦降到零。计划任务是这件事的标准做法（AutoHotkey、Everything 都这么干）：
-/// HKCU\Run 起不了提权进程，而任务的 UAC 只在勾选那一刻付一次。
-///
-/// 两种方式互斥（同时存在会开机起两个实例）：切到提权就删 Run 值，切回来就删任务。
-/// 状态不进 settings.json——注册表和任务计划器本身就是唯一事实来源，镜像一份只会有一天对不上。</summary>
-public static class StartupRegistration
-{
-    internal static string RunKey { get; set; } = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValueName = "WindowShuttle";
-    private const string TaskName = "WindowShuttle";
-
-    /// <summary>自启项该写的那一行。带 --tray：开机自启的那一次不弹主窗口，手动双击 exe 没有这个
-    /// 参数、会正常显示窗口（见 App.OnStartup 里 startHidden 的注释）。</summary>
-    private static string RunCommand => $"\"{Environment.ProcessPath}\" --tray";
-
-    /// <summary>写/清开机自启那一行。
-    ///
-    /// <c>CreateSubKey</c> 而不是 <c>OpenSubKey(..., writable: true)</c>：全新的用户配置里
-    /// <c>HKCU\...\CurrentVersion\Run</c> 可能**根本不存在**（GitHub 的 windows runner 就是这样，
-    /// 这条是在那儿炸出来的）。OpenSubKey 那时返回 null，而原来那个 <c>!</c> 只压得住编译器警告、
-    /// 压不住 NullReferenceException——用户勾一下「开机自启」就是一个未处理异常。
-    /// CreateSubKey 在键已存在时等价于以可写方式打开，不存在时建出来，正是这里要的语义。
-    ///
-    /// 同一个文件里 <see cref="Get"/> 用 <c>key?.</c>、<see cref="RepairRunValue"/> 显式判了 null，
-    /// 只有这一处漏了。</summary>
-    public static void Set(bool on)
-    {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (on) key.SetValue(RunValueName, RunCommand);
-        else key.DeleteValue(RunValueName, throwOnMissingValue: false);
-    }
-
-    internal static bool IsDirectCommand(string command, string exe)
-    {
-        string value = command.Trim();
-        string path = value.StartsWith('"')
-            ? value.Split('"').ElementAtOrDefault(1) ?? ""
-            : value.Split(' ', 2)[0];
-        try { return string.Equals(NormalizeExecutablePath(path), NormalizeExecutablePath(exe), StringComparison.OrdinalIgnoreCase); }
-        catch { return false; }
-    }
-
-    public static bool Get()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(RunValueName) != null;
-    }
-
-    /// <summary>自启项已经存在、但内容跟这一版该写的不一样时，就地改写。驻留启动时调一次。
-    ///
-    /// 修的是一条真实的升级路径：`--tray` 是这一版才加的，上一版写进注册表的是**不带参数**的裸路径。
-    /// 升级之后 <see cref="Get"/> 照样返回 true、复选框照样勾着，于是谁也不会重写它——而 OnStartup
-    /// 现在按"没有 --tray 就是手动启动"来判断，于是每次开机都把主窗口糊到用户脸上。这正是加这个参数
-    /// 要避免的事，而且是相对上一版的倒退（上一版驻留模式从不开窗）。
-    ///
-    /// 顺带也修好"exe 挪过位置"：值里存的是绝对路径，把程序移到别的目录后那一行就指向一个不存在的
-    /// 文件，自启静默失效。两种情况同一个动作——内容对不上就照现在该有的样子重写。
-    ///
-    /// 只在**值已经存在**时改写：不存在就是用户没开自启，这里绝不能替他开。</summary>
-    public static void RepairRunValue()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
-            if (key is null) return;
-            // 仅迁移直接执行本程序的别名。启动器参数中的路径不代表该自启项归我们所有。
-            string exe = Environment.ProcessPath ?? "";
-            foreach (var name in key.GetValueNames())
-            {
-                if (key.GetValue(name) is not string current) continue;
-                bool mine = name == RunValueName
-                    || IsDirectCommand(current, exe);
-                if (!mine) continue;
-                key.SetValue(RunValueName, RunCommand);
-                if (name != RunValueName) key.DeleteValue(name, false);
-            }
-        }
-        catch (UnauthorizedAccessException) { /* 注册表被策略锁了：自启不可用，但不该拦住启动 */ }
-    }
-
-    /// <summary>缓存已确定的任务状态；查询失败不能授权新增普通自启项。</summary>
-    private static bool? _elevatedCache;
-
-    public static bool GetElevated()
-    {
-        if (_elevatedCache is bool cached) return cached;
-        // 只缓存**确定的**答案。查不出来（超时/异常）时按"没有"用，但不写进缓存——下次再问就
-        // 重新查一次。原来连这种失败也一起缓存，后果不是"显示不准"这么轻：一次偶发超时会把
-        // "没有提权任务"钉死一整个进程，用户勾「开机自启」时 elevatedNow 算出 false，于是在**任务
-        // 还在**的情况下又写了一个 HKCU\Run 值——下次登录起两个实例，正是互斥代码声称绝不允许的。
-        var (ok, definite) = QueryElevated();
-        if (definite) _elevatedCache = ok;
-        return ok;
-    }
-
-    internal static Func<(bool Ok, bool Definite)>? QueryOverride { get; set; }
-
-    internal readonly record struct StartupTask(bool Exists, bool Definite, string? Path = null,
-        string? Arguments = null, bool Highest = false, bool Interactive = false, bool Enabled = false,
-        string? UserId = null);
-    internal static Func<StartupTask>? ReadTaskOverride { get; set; }
-    internal static Func<string, bool>? RunTaskOverride { get; set; }
-
-    // Task Scheduler accepts legacy action paths with outer quotes; file APIs do not.
-    internal static string NormalizeExecutablePath(string path)
-    {
-        string value = path.Trim();
-        if (value.Length >= 2 && value[0] == '"' && value[^1] == '"') value = value[1..^1];
-        if (value.Contains('"') || !Path.IsPathFullyQualified(value))
-            throw new IOException($"Invalid startup executable path: {path}");
-        return Path.GetFullPath(value);
-    }
-
-    /// <summary>问一次系统。返回 (答案, 这答案算不算数)。</summary>
-    internal static (bool Ok, bool Definite) QueryElevated()
-    {
-        if (QueryOverride is { } query) return query();
-        var state = ReadElevatedTask();
-        return (state.Exists, state.Definite);
-    }
-
-    private static StartupTask ReadElevatedTask()
-    {
-        if (ReadTaskOverride is { } read) return read();
-        object? service = null, folder = null, task = null, definition = null, actions = null, action = null, principal = null;
-        try
-        {
-            service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!);
-            dynamic scheduler = service!;
-            scheduler.Connect();
-            folder = scheduler.GetFolder(@"\");
-            try { task = ((dynamic)folder).GetTask(TaskName); }
-            catch (System.Runtime.InteropServices.COMException ex) when (ex.HResult == unchecked((int)0x80070002))
-            { return new(false, true); }
-            definition = ((dynamic)task!).Definition;
-            actions = ((dynamic)definition).Actions;
-            if (((dynamic)actions).Count != 1) return new(true, true);
-            action = ((dynamic)actions).Item(1);
-            principal = ((dynamic)definition).Principal;
-            return new(true, true, (string)((dynamic)action).Path, (string)((dynamic)action).Arguments,
-                (int)((dynamic)principal).RunLevel == 1, (int)((dynamic)principal).LogonType == 3,
-                (bool)((dynamic)task).Enabled, (string)((dynamic)principal).UserId);
-        }
-        catch (Exception ex)
-        {
-            App.Log("Query startup task WindowShuttle", ex);
-            return new(false, false);
-        }
-        finally
-        {
-            foreach (var value in new[] { principal, action, actions, definition, task, folder, service })
-                if (value is not null && System.Runtime.InteropServices.Marshal.IsComObject(value))
-                    System.Runtime.InteropServices.Marshal.FinalReleaseComObject(value);
-        }
-    }
-
-    internal static bool MatchesElevatedTask(StartupTask task, string executable)
-    {
-        try
-        {
-            return task.Exists && task.Definite && task.Highest && task.Interactive && task.Enabled &&
-                IsCurrentUser(task.UserId) &&
-                string.Equals(NormalizeExecutablePath(task.Path ?? ""), NormalizeExecutablePath(executable), StringComparison.OrdinalIgnoreCase) &&
-                task.Arguments?.Trim() == "--tray";
-        }
-        catch { return false; }
-    }
-
-    private static bool IsCurrentUser(string? user)
-    {
-        if (string.IsNullOrEmpty(user)) return false;
-        var sid = user.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase)
-            ? new System.Security.Principal.SecurityIdentifier(user)
-            : (System.Security.Principal.SecurityIdentifier)new System.Security.Principal.NTAccount(user)
-                .Translate(typeof(System.Security.Principal.SecurityIdentifier));
-        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-        return identity.User is { } current && sid.Equals(current);
-    }
-
-    /// <summary>建/删提权自启任务。两个方向都要过一次 UAC（建带 /RL HIGHEST 的任务、删它都要管理员），
-    /// 用户在 UAC 上点了「否」就返回 false——调用方必须把复选框拨回真实状态，不能假装成功。
-    ///
-    /// 走 schtasks.exe 而不是 Task Scheduler 的 COM 接口：COM 那条路要么整个进程先提权、要么再起一个
-    /// 提权的自己并加一套"我是来建任务的"命令行协议；ShellExecute runas 一个系统自带的 exe，UAC 对话框
-    /// 上显示的也是 schtasks 这个可信名字。</summary>
-    public static bool SetElevated(bool on)
-    {
-        string executable = NormalizeExecutablePath(Environment.ProcessPath ?? "");
-        if (on && (!File.Exists(executable) || !executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Path.GetFileName(executable), "dotnet.exe", StringComparison.OrdinalIgnoreCase)))
-            throw new IOException($"Startup task {TaskName}: not a published application executable: {executable}");
-        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-        string user = identity.Name;
-        string args = on
-            ? $"/Create /F /TN \"{TaskName}\" /SC ONLOGON /RU \"{user}\" /IT /RL HIGHEST /TR \"\\\"{executable}\\\" --tray\""
-            : $"/Delete /F /TN \"{TaskName}\"";
-        try
-        {
-            bool ok = RunTaskOverride is { } run ? run(args) : RunTaskOperation(args);
-            if (!ok) { _elevatedCache = null; return false; }
-            var observed = ReadElevatedTask();
-            if (!observed.Definite || (on ? !MatchesElevatedTask(observed, executable) : observed.Exists))
-                throw new IOException($"Startup task {TaskName}: verification failed after {(on ? "registration" : "removal")}; executable: {executable}");
-            _elevatedCache = on;
-            // Keep the old Run entry until the elevated task has been read back successfully.
-            if (on) Set(false);
-            return true;
-        }
-        catch { _elevatedCache = null; throw; }
-    }
-
-    private static bool RunTaskOperation(string args)
-    {
-        try
-        {
-            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = Path.Combine(Environment.SystemDirectory, "schtasks.exe"), Arguments = args,
-                UseShellExecute = true, Verb = "runas",
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            });
-            if (!p!.WaitForExit(30000))
-            {
-                try { p.Kill(true); } catch (InvalidOperationException) { }
-                throw new IOException($"Startup task {TaskName}: operation timed out.");
-            }
-            bool ok = p.ExitCode == 0;
-            if (!ok) throw new IOException($"Startup task {TaskName}: operation failed with exit code {p.ExitCode}.");
-            // 缓存必须跟着真实结果走：成功就是新状态，失败（UAC 被拒）时**作废**而不是写回旧值——
-            // schtasks 可能已经改了一半，下次问就老老实实再查一次。
-            return ok;
-        }
-        // UAC 上点了「否」（1223）：任务肯定没建成，但缓存一律作废——这两条路都不该让一个可能过期的
-        // 答案留在进程里，下次问就重新查。
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        { _elevatedCache = null; return false; }
-        catch { _elevatedCache = null; throw; }
     }
 }

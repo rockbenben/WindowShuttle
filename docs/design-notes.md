@@ -6,19 +6,29 @@ Nothing here is required to use the app — it's for the reader who asks "why th
 ## Extraction completeness and archive verification
 
 A shutdown or disk error can leave an executable present but truncated. Extraction invalidates
-the old marker first and writes .complete-sha256 only after the root executable is complete.
-The marker detects interruption and local damage. RunAsync downloads and verifies the archive
-against the release checksum on every check, so a local marker cannot establish package origin.
+the old marker first and writes .complete-sha256 only after the root executable is complete; that
+marker is what the local-cache lookup checks. The online check does not trust it — RunAsync
+downloads the archive and verifies it against the release checksum on every check, so local state
+cannot establish package origin.
 
 ## Verify the package users receive
 
-`tools/package-release.ps1` is shared by local packaging and CI. It checks both published
-executables are x64 single-file builds, unpacks each ZIP into a clean directory, compares the
-bytes, and runs `--smoke` with isolated application-data and temporary directories. The same
-explicit asset list feeds SHA-256 generation and release upload, so an unrelated ZIP cannot
-enter the checksums and a missing upload fails the job. The existing raw framework-dependent
-download remains available; builds remain unsigned. These local checks do not prove hosted
-publication, provenance or `releases/latest`; those still require the tagged workflow.
+`tools/package-release.ps1` is shared by local packaging and CI. It checks the PE architecture
+and single-file layout of each ZIP, compares unpacked bytes, and runs `--smoke` with isolated
+application-data and temporary directories on the current architecture. The ARM64 job runs
+the transferred ARM64 release ZIPs on native Windows before publication. The checksum manifest
+covers all four ZIPs and the Inno Setup installer. The tagged workflow compares draft
+asset names and digests with that same inventory before making the release public. It then
+downloads the public assets and checks their bytes and the `releases/latest` pointer.
+CI renders the download instructions using the build tag and appends GitHub's generated
+changelog. The release-notes skill uses the actual changes to draft user-facing notes.
+
+The installer packages the x64 self-contained executable under the current user's Programs
+directory. The per-user uninstaller calls the installed executable only after confirmation,
+under the installing user's ordinary token. The cleanup entry point checks which copy owns
+the startup registration and uses the existing same-account UAC flow when needed. A failed
+cleanup keeps the installation available for retry. A missing executable allows removal of
+the remaining managed files. The shared settings directory survives uninstall.
 
 ## Why only two hotkeys ship bound
 
@@ -64,6 +74,13 @@ in the settings strip at the bottom of the window, right after the mouse glyph t
 the gesture slot on every action card — repeating it next to each of the seven slots would
 present a feature the app actively discourages as an equal citizen of the shortcut column.
 One confirmed collision: `Alt` + right-click is AltSnap's default window-resize gesture.
+
+Within WindowShuttle a gesture belongs to one action. Loading settings gives saved slots
+first choice, including slots explicitly cleared by the user. Legacy switches come next,
+then factory defaults. Two saved actions claiming the same gesture are resolved in hook
+registration order, independent of JSON property order. Only an installable binding can
+claim a combination. Recording compares the parsed button and modifiers as well, so a
+handwritten `right+control` can be reassigned by recording `Ctrl+Right` on another action.
 
 ## The hook thread and its 300 ms budget
 
@@ -133,7 +150,11 @@ which cause it hit.
 A chip shows at most forty characters, and several browser windows with the same prefix are
 otherwise indistinguishable. Hovering shows the full title plus the Enter hint, wrapped to
 420 DIP; the chip's automation name is also set to the full title (the tooltip is the
-sighted path).
+sighted path). The cap counts text elements rather than UTF-16 code units, so an emoji in a
+title is never split in half. The title text is laid out in a Grid column, not a horizontal
+StackPanel: a StackPanel measures its children with unlimited width, so TextTrimming never
+fires and a long CJK title is cut mid-word by the card's clip instead of ending in an
+ellipsis.
 
 
 ## Execution results and recovery
@@ -154,10 +175,11 @@ deployment remains recommended: replacing a writable executable also replaces th
 task runs with elevation. The application does not change directory permissions automatically.
 Registration uses Environment.ProcessPath, the requesting user's account and interactive highest
 privileges. Readback verifies the requesting user, executable, --tray argument, enabled state and privilege mode
-before removing the old Run value. Legacy task paths with surrounding quotes are normalized.
+before removing the old Run value or Startup shortcut. Legacy task paths with surrounding quotes are normalized.
 UAC refusal retains the old startup mode; registration, removal and readback failures report
 their actual stage and details in the notification and crash.log rather than a path-policy error.
-Task Scheduler COM distinguishes missing tasks from unknown service or permission failures.
+The task lookup treats file-not-found and path-not-found results from the task collection as absence. Service, folder and task-definition failures still
+leave the startup state unknown.
 Registry tests use temporary HKCU keys; the UIA harness uses SettingsStore.HomeOverride.
 Release tags enter scripts through environment variables. The shared release policy rejects
 published tags and non-increasing versions before publishing; publication jobs are serialized.
@@ -166,8 +188,17 @@ cannot be hidden behind recent drafts or prereleases. An offline regression exec
 workflow's actual preflight against a simulated paginated response.
 Startup transition tests drive the real settings method with a simulated UAC result and a
 temporary registry key. Acceptance, refusal and task-operation failure cover both directions;
-Registration/readback regressions use substituted task operations and a temporary registry key;
-actual Task Scheduler writes, consent and a real logon remain manual checks.
+Registration/readback regressions use substituted task operations and a temporary registry key.
+A read-only Task Scheduler query covers the real missing-task response with a unique name.
+Actual Task Scheduler writes, consent and a real logon remain manual checks.
+
+## A corrupt settings file is kept, not replaced
+
+Loading falls back to defaults when settings.json cannot be read or parsed, but the original bytes
+are copied to `settings.json.corrupt-<timestamp>` first. The fallback alone was not enough: the
+next save (closing the window saves its bounds) would have overwritten the only copy with defaults,
+so a hand-edited file with one wrong comma would be gone for good. The backup is best-effort; a
+backup that fails must never stop the app from starting.
 
 ## Desktop topology and update checks
 

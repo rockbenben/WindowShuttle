@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Tekan Enter untuk membawa jendela ini ke depan</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Terjadi kesalahan pada langkah terakhir. Aplikasi tetap berjalan; detailnya ditulis ke crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Tidak dapat mengubah pengaturan mulai otomatis: {0}. Rincian: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Perbaiki startup</value></data>
 </root>

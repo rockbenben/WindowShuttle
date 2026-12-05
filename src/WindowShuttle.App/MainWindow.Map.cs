@@ -413,7 +413,7 @@ public partial class MainWindow
         };
         var text = new TextBlock
         {
-            Text = w.Title.Length > 40 ? w.Title[..40] + "…" : w.Title,
+            Text = ClipChipTitle(w.Title),
             FontSize = 11, Foreground = AppTheme.Dim, TextTrimming = TextTrimming.CharacterEllipsis,
         };
         var chip = new Border
@@ -432,7 +432,11 @@ public partial class MainWindow
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 420,
             },
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, text } },
+            // Grid（Auto + *）而不是横向 StackPanel：StackPanel 给子元素的可用宽度是无限，
+            // TextBlock 于是永远不会触发自己的 TextTrimming，中文/日文标题按 220 的 MaxWidth 被父级
+            // 硬裁——看到的是 "…了解更" 后面直接没有，连省略号都没有（RTL 下裁掉的是字符串开头，
+            // 更看不出是截断）。星号列把真实可用宽度交给 TextBlock，省略号才由它自己画。
+            Child = MakeChipContent(dot, text),
         };
         // 读屏念得出是谁的窗口，而不只是"一个可拖的东西"。
         AutomationProperties.SetName(chip, w.Title);
@@ -480,6 +484,29 @@ public partial class MainWindow
             RaiseWindow((nint)chip.Tag!);
         };
         return chip;
+    }
+
+    /// <summary>条目的横排内容：记号一份固定宽度，标题一份剩余宽度。见 BuildChip 里不用横向
+    /// StackPanel 的那段说明——这一层就是那条规矩的落点。</summary>
+    private static Grid MakeChipContent(Ellipse dot, TextBlock text)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(dot, 0); Grid.SetColumn(text, 1);
+        grid.Children.Add(dot); grid.Children.Add(text);
+        return grid;
+    }
+
+    /// <summary>条目最多印 40 个字符；悬停提示给的是完整标题（见 ToolTip）。切的时候按
+    /// **text element**（字素簇）数，不能按 UTF-16 下标切：代理对和组合字符会被劈成半个，
+    /// 窗口标题里的 emoji（浏览器、编辑器、聊天工具都会带）正好卡在这一刀上，界面上留下一个
+    /// 替换字形。标题短于 40 个单位时直接原样返回。</summary>
+    private static string ClipChipTitle(string title)
+    {
+        if (title.Length <= 40) return title;
+        var starts = System.Globalization.StringInfo.ParseCombiningCharacters(title);
+        return starts.Length <= 40 ? title : title[..starts[40]] + "…";
     }
 
     private void OnCardDrop(object sender, DragEventArgs e)

@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Нажмите Enter, чтобы вывести это окно на передний план</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>При последнем шаге произошла ошибка. Приложение продолжает работать; подробности записаны в crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Не удалось изменить автозапуск: {0}. Подробности: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Восстановить автозапуск</value></data>
 </root>

@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Druk op Enter om dit venster naar voren te halen</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Er is iets misgegaan bij de laatste stap. De app draait nog; details zijn weggeschreven naar crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Opstartinstellingen konden niet worden gewijzigd: {0}. Details: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Opstarten herstellen</value></data>
 </root>

@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Enter drücken, um dieses Fenster nach vorn zu holen</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Beim letzten Schritt ist ein Fehler aufgetreten. Die App läuft weiter; Details wurden in crash.log geschrieben</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Autostart konnte nicht geändert werden: {0}. Details: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Autostart reparieren</value></data>
 </root>

@@ -22,8 +22,8 @@
 
 | Bereich | Unterstützung |
 |---|---|
-| **Betriebssystem** | Windows 10 oder 11 |
-| **Architektur** | x64 (nur x64-Builds werden veröffentlicht, kein natives ARM64) |
+| **Betriebssystem** | Windows 10/11 auf x64, Windows 11 auf ARM64 |
+| **Architektur** | x64 und natives ARM64 für ZIPs, Setup für x64 |
 | **.NET** | Standalone-Version benötigt nichts; die schlankere Version benötigt die [.NET 10 Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | **Monitore** | Mindestens 2 Monitore empfohlen. Aktionen zwischen Bildschirmen erfordern mindestens zwei Bildschirme |
 | **Gemischte DPI / Auflösungen** | Voll unterstützt: Geometrie wird für den Zielbildschirm neu berechnet |
@@ -31,38 +31,41 @@
 
 ## Download
 
-**[⬇ Neueste Version herunterladen](https://github.com/rockbenben/WindowShuttle/releases/latest)** —— Windows x64.
+**[⬇ Neueste Version herunterladen](https://github.com/rockbenben/WindowShuttle/releases/latest)**
 
-- **`WindowShuttle-<version>-win-x64.zip`** —— Standalone-Version mit integrierter .NET-Runtime; entpacken und sofort starten.
-- **`WindowShuttle-<version>-win-x64-needs-dotnet10.zip`** —— Schlanke Version ohne Runtime; erfordert die installierte [.NET 10 Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-- **`WindowShuttle.exe`** —— Die gleiche Anwendung als reine Einzeldatei ohne ZIP.
+- **`WindowShuttle-<version>-win-{x64,arm64}.zip`** —— Standalone-Version mit integrierter .NET-Runtime; entpacken und sofort starten.
+- **`WindowShuttle-<version>-win-{x64,arm64}-needs-dotnet10.zip`** —— Schlanke Version ohne Runtime; erfordert die installierte [.NET 10 Desktop-Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- **`WindowShuttle-<version>-setup.exe`** — Installiert für den aktuellen Benutzer und enthält .NET (x64).
 
 Kein Installer erforderlich. Ohne Codesignatur warnt Windows SmartScreen beim ersten Start: Klicken Sie auf **Weitere Informationen → Trotzdem ausführen**.
 
 **Fehlerprotokoll.** Tritt ein Fehler auf, stürzt die App nicht ab, sondern fängt ihn ab und zeigt eine Benachrichtigung. Details werden in `%APPDATA%\WindowShuttle\crash.log` protokolliert.
 
-**Deinstallation.** Einfach die EXE löschen. Falls *Als Administrator* aktiviert war, deaktivieren Sie zuerst *Mit Windows starten* in den Einstellungen, um die geplante Aufgabe sauber zu entfernen.
+**Deinstallation.** Die installierte Version über die Windows-Einstellungen deinstallieren. Für die portable Version zuerst *Mit Windows starten* deaktivieren, dann die EXE löschen. Wenn für die installierte Kopie der erhöhte Autostart aktiv ist, diesen vor der Deinstallation ausschalten. Die Einstellungen bleiben erhalten.
 
 ## Die sieben Aktionen
 
 | Aktion | Tastenkürzel | Mausgeste | Beschreibung |
 |---|---|---|---|
-| **Bildschirme tauschen** | `Win`+`Shift`+`X` | `Ctrl`+Rechtsklick nach links | Tauscht alle Fenster zwischen aktuellem Bildschirm und Hauptmonitor |
-| **Vorderste Fenster tauschen** | `Win`+`Shift`+`Z` | `Ctrl`+Rechtsklick nach rechts | Tauscht nur die beiden jeweils vordersten Fenster |
+| **Bildschirme tauschen** | `Ctrl+Alt+1` | `Alt`+Mittelklick | Tauscht alle Fenster zwischen aktuellem Bildschirm und Hauptmonitor |
+| **Vorderste Fenster tauschen** | *(nicht belegt)* | `Alt`+Rechtsklick | Tauscht nur die beiden jeweils vordersten Fenster |
 | **Zum Hauptbildschirm senden** | *(nicht belegt)* | *(nicht belegt)* | Sendet das aktive Fenster zum Hauptbildschirm |
 | **Zum nächsten Bildschirm senden** | *(nicht belegt)* | *(nicht belegt)* | Sendet das Fenster zum nächsten rechten Monitor |
 | **Per Richtung senden** | *(nur Geste)* | `Ctrl`+Rechtsklick wischen | In Richtung des Zielbildschirms wischen, um das Fenster dorthin zu bewegen |
 | **Alle einsammeln** | *(nicht belegt)* | *(nicht belegt)* | Sammelt alle Fenster von externen Monitoren auf dem Hauptbildschirm |
-| **Rückgängig** | *(nicht belegt)* | `Ctrl`+Mittelklick | Macht den letzten Verschiebevorgang rückgängig |
-| **Bildschirmnummer** | *(nicht belegt)* | *(nicht belegt)* | Zeigt kurz die Monitornummer in der Bildschirmmitte an |
+| **Rückgängig** | `Ctrl+Alt+2` | `Ctrl`+Mittelklick | Macht den letzten Verschiebevorgang rückgängig |
+
+**Bildschirmnummer** (`identify`) — Zeigt kurz die Monitornummer in der Bildschirmmitte an.
+
+Wenn du dieselbe Geste für eine andere Aktion aufzeichnest, wechselt sie zu dieser Aktion. Beim Laden älterer Einstellungen haben deine gespeicherten Gesten Vorrang vor den Standardbelegungen.
 
 ## Einstellungen
 
 - **Beim Schließen im Infobereich minimieren** (Standard: Ein) — Schließen-Button minimiert in den System Tray.
 - **Beim Start nach Updates suchen** (Standard: Aus) — Prüft beim Start einmalig GitHub auf neuere Versionen.
-- **Mit Windows starten** (Standard: **Ein**) — Startet WindowShuttle bei der Anmeldung mit `--tray`.
+- **Mit Windows starten** (Standard: Aus) — Startet WindowShuttle bei der Anmeldung mit `--tray`.
 - **Als Administrator** (Standard: Aus) — Ersetzt den Registry-Autostart durch eine geplante Aufgabe mit höchsten Rechten (einmalige UAC-Bestätigung). Löst alle UIPI-Probleme mit Administratorfenstern.
-- **Fenster retten, wenn ein Bildschirm getrennt wird** (Standard: Ein) — Holt außerhalb des Bildschirms verlorene Fenster automatisch zurück.
+- **Fenster retten, wenn ein Bildschirm getrennt wird** (Standard: Aus) — Holt außerhalb des Bildschirms verlorene Fenster automatisch zurück.
 - **Vollbild-Apps überspringen** (Standard: Ein) — Verhindert, dass Spiele oder Vollbildvideos unbeabsichtigt verschoben werden.
 
 ## Befehlszeile (CLI)
@@ -75,7 +78,6 @@ Kein Installer erforderlich. Ohne Codesignatur warnt Windows SmartScreen beim er
 | `WindowShuttle.exe to-primary` | Sendet das aktive Fenster zum Hauptmonitor |
 | `WindowShuttle.exe gather` | Holt alle Fenster auf den Hauptmonitor zurück |
 | `WindowShuttle.exe to-next` | Sendet das aktive Fenster zum nächsten Monitor |
-| `WindowShuttle.exe to <n>` | Sendet das aktive Fenster zu Monitor n |
 | `WindowShuttle.exe identify` | Zeigt Identifikationsnummern auf allen Bildschirmen |
 | `WindowShuttle.exe undo` | Macht die letzte Verschiebung rückgängig |
 | `WindowShuttle.exe --tray` | Startet minimiert im Tray |

@@ -22,8 +22,8 @@
 
 | Domaine | Prise en charge |
 |---|---|
-| **Système** | Windows 10 ou 11 |
-| **Architecture** | x64 uniquement |
+| **Système** | Windows 10 ou 11 sur x64, Windows 11 sur ARM64 |
+| **Architecture** | ZIP pour x64 et ARM64 natif, installateur x64 |
 | **.NET** | Version autonome sans prérequis ; version légère requiert [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | **Moniteurs** | 2 moniteurs ou plus |
 | **DPI / Résolutions mixtes** | Entièrement pris en charge avec recalcul de géométrie |
@@ -31,11 +31,11 @@
 
 ## Téléchargement
 
-**[⬇ Obtenir la dernière version](https://github.com/rockbenben/WindowShuttle/releases/latest)** —— Windows x64.
+**[⬇ Obtenir la dernière version](https://github.com/rockbenben/WindowShuttle/releases/latest)**
 
-- **`WindowShuttle-<version>-win-x64.zip`** —— Version autonome tout-en-un avec runtime .NET inclus. Décompressez et lancez.
-- **`WindowShuttle-<version>-win-x64-needs-dotnet10.zip`** —— Version légère sans runtime, requiert [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-- **`WindowShuttle.exe`** —— L'exécutable portable direct.
+- **`WindowShuttle-<version>-win-{x64,arm64}.zip`** —— Version autonome tout-en-un avec runtime .NET inclus. Décompressez et lancez.
+- **`WindowShuttle-<version>-win-{x64,arm64}-needs-dotnet10.zip`** —— Version légère sans runtime, requiert [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- **`WindowShuttle-<version>-setup.exe`** — Installe l’application pour l’utilisateur actuel et inclut .NET (x64).
 
 Sans signature payante, Windows SmartScreen affichera un message au premier lancement : cliquez sur **Informations complémentaires → Exécuter quand même**.
 
@@ -43,26 +43,29 @@ Sans signature payante, Windows SmartScreen affichera un message au premier lanc
 
 | Action | Raccourci clavier | Geste de souris | Description |
 |---|---|---|---|
-| **Échanger les écrans** | `Win`+`Shift`+`X` | `Ctrl`+clic droit vers la gauche | Permute toutes les fenêtres de l'écran actif avec l'écran principal |
-| **Échanger les fenêtres de devant** | `Win`+`Shift`+`Z` | `Ctrl`+clic droit vers la droite | Échange uniquement les fenêtres au premier plan de chaque écran |
+| **Échanger les écrans** | `Ctrl+Alt+1` | `Alt`+clic milieu | Permute toutes les fenêtres de l'écran actif avec l'écran principal |
+| **Échanger les fenêtres de devant** | *(non assigné)* | `Alt`+clic droit | Échange uniquement les fenêtres au premier plan de chaque écran |
 | **Envoyer vers le principal** | *(non assigné)* | *(non assigné)* | Déplace la fenêtre active vers l'écran principal |
 | **Envoyer vers l'écran suivant** | *(non assigné)* | *(non assigné)* | Déplace la fenêtre vers l'écran de droite (boucle à gauche) |
 | **Envoyer par direction** | *(geste seul)* | `Ctrl`+balayage clic droit | Déplace la fenêtre sous le curseur dans la direction balayée |
 | **Tout rassembler** | *(non assigné)* | *(non assigné)* | Rapatrie toutes les fenêtres secondaires sur l'écran principal |
-| **Annuler** | *(non assigné)* | `Ctrl`+clic milieu | Annule le déplacement précédent et restaure les fenêtres |
-| **Numéro d'écran** | *(non assigné)* | *(non assigné)* | Affiche brièvement le numéro d'identification au centre de chaque écran |
+| **Annuler** | `Ctrl+Alt+2` | `Ctrl`+clic milieu | Annule le déplacement précédent et restaure les fenêtres |
+
+**Numéro d'écran** (`identify`) — Affiche brièvement le numéro d'identification au centre de chaque écran.
+
+Enregistrer le même geste pour une autre action le réattribue à cette action. Au chargement d’une ancienne configuration, vos gestes enregistrés ont priorité sur les gestes par défaut.
 
 ## Paramètres
 
 - **Garder en arrière-plan à la fermeture** (Activé) — Fermer la fenêtre la masque dans la zone de notification.
-- **Lancer avec Windows** (Activé) — Démarre discrètement dans la zone de notification au démarrage.
+- **Lancer avec Windows** (Désactivé) — Démarre discrètement dans la zone de notification au démarrage.
 - **En administrateur** (Désactivé) — Enregistre une tâche planifiée avec privilèges élevés pour déplacer sans encombre les fenêtres administrateur (UIPI).
-- **Récupérer les fenêtres hors écran** (Activé) — Rapatrie automatiquement les fenêtres orphelines lors du débranchement d'un moniteur.
+- **Récupérer les fenêtres hors écran** (Désactivé) — Rapatrie automatiquement les fenêtres orphelines lors du débranchement d'un moniteur.
 - **Ignorer les applications en plein écran** (Activé) — Évite de perturber les jeux ou vidéos en plein écran.
 
 ## Ligne de commande (CLI)
 
-`WindowShuttle.exe list`, `swap`, `swap-top`, `to-primary`, `gather`, `to-next`, `to <n>`, `identify`, `undo`, `--tray`, `--help`.
+`WindowShuttle.exe list`, `swap`, `swap-top`, `to-primary`, `gather`, `to-next`, `identify`, `undo`, `--tray`, `--help`.
 
 ## À propos du 365 Open Source Plan
 

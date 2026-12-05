@@ -4,6 +4,8 @@
 
 [⬇ Baixar para Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+Há arquivos ZIP portáteis para x64 e ARM64 e um instalador para x64.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · **Português** · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,14 +24,17 @@
 
 | Ação | Atalho de teclado | Gesto do mouse | Descrição |
 |---|---|---|---|
-| **Trocar telas** | `Win`+`Shift`+`X` | `Ctrl`+clique direito para esquerda | Troca todas as janelas entre a tela atual e a tela principal |
-| **Trocar janelas da frente** | `Win`+`Shift`+`Z` | `Ctrl`+clique direito para direita | Troca apenas as janelas em primeiro plano de ambas as telas |
+| **Trocar telas** | `Ctrl+Alt+1` | `Alt`+clique do meio | Troca todas as janelas entre a tela atual e a tela principal |
+| **Trocar janelas da frente** | *(não atribuído)* | `Alt`+clique com o botão direito | Troca apenas as janelas em primeiro plano de ambas as telas |
 | **Enviar ao principal** | *(não atribuído)* | *(não atribuído)* | Envia a janela ativa para a tela principal |
 | **Enviar ao próximo monitor** | *(não atribuído)* | *(não atribuído)* | Envia a janela para o monitor à direita |
 | **Enviar por direção** | *(apenas gesto)* | `Ctrl`+deslize com botão direito | Move a janela sob o cursor na direção apontada |
 | **Reunir tudo** | *(não atribuído)* | *(não atribuído)* | Reúne todas as janelas dos monitores secundários na tela principal |
-| **Desfazer** | *(não atribuído)* | `Ctrl`+clique do meio | Desfaz a última movimentação e restaura as janelas |
-| **Número da tela** | *(não atribuído)* | *(não atribuído)* | Exibe brevemente o número de identificação no centro de cada monitor |
+| **Desfazer** | `Ctrl+Alt+2` | `Ctrl`+clique do meio | Desfaz a última movimentação e restaura as janelas |
+
+**Número da tela** (`identify`) — Exibe brevemente o número de identificação no centro de cada monitor.
+
+Ao gravar o mesmo gesto para outra ação, você o transfere para a nova ação. Ao carregar uma configuração antiga, os gestos salvos têm prioridade sobre os padrões.
 
 ## Sobre o Plano 365 Open Source
 

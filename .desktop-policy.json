@@ -4,30 +4,30 @@
   "verifiedOn": "2026-10-26",
   "framework": "wpf",
   "channel": "stable",
-  "platforms": ["windows-x64"],
+  "platforms": ["windows-x64", "windows-arm64"],
   "packageManager": "nuget (PackageReference; no Node toolchain in this repo)",
   "node": "n/a — this repo has no Node build step",
   "distribution": {
     "primary": "github-releases",
     "secondary": [],
-    "windows": "single-file portable exe (self-contained + needs-dotnet10 variants); a portable build does not self-update, the app's opt-in update check downloads the new build and tells the user where it landed",
+    "windows": "per-user x64 Inno Setup installer plus x64 and ARM64 portable single-file ZIPs in self-contained and needs-dotnet10 variants",
     "macos": "n/a",
     "linux": "n/a"
   },
-  "updater": "in-app, opt-in, default off — the only network path this program has; it downloads the release zip, verifies it against the published SHA256SUMS.txt, and unpacks it next to the running copy without replacing it",
+  "updater": "in-app, opt-in, default off — the only network path this program has; it downloads the release zip, verifies it against the published SHA256SUMS.txt, and unpacks it under %LOCALAPPDATA%\\WindowShuttle\\Updates\\<version>\\ without replacing the running copy",
   "signing": {
     "windows": "unsigned; the SmartScreen warning is documented in the README and in the release body",
     "macos": "n/a",
     "linux": "n/a"
   },
   "versionSource": "git tag vX.Y.Z, injected with -p:Version by the release workflow; the csproj falls back to `git describe --tags --abbrev=0` for local builds and to VersionFallback when that fails",
-  "release": "single job: publish both profiles -> SHA256SUMS (LF) -> provenance attestation -> publish + make_latest -> assert releases/latest points at the tag; the job runs under the `release` environment (no required reviewers — see deviations)",
+  "release": "test gate -> verify four publish profiles -> optional signing -> compile, optionally sign and smoke installer -> package four ZIPs and SHA256SUMS (LF) -> attest payloads -> native ARM64 ZIP smoke -> verify draft uploads -> publish as latest and compare hosted downloads",
   "actionPins": "major tags (@v7); exact version (@v7.0.1) when tighter is needed; never full SHA",
   "immutableReleases": "not enabled",
   "deviations": [
     {
       "rule": "platforms",
-      "value": ["windows-x64"],
+      "value": ["windows-x64", "windows-arm64"],
       "reason": "Windows-only by construction: window placement goes through Win32 SetWindowPos/SetWindowPlacement, the global mouse hook is WH_MOUSE_LL, and elevated-window handling is UIPI. A macOS/Linux build would be a different program, not a port.",
       "revisitWhen": "only if a Windows-on-Linux/Wine distribution becomes a stated goal"
     },

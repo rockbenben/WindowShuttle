@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Nhấn Enter để đưa cửa sổ này lên trước</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Đã xảy ra lỗi ở bước vừa rồi. Ứng dụng vẫn đang chạy; chi tiết đã được ghi vào crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Không thể thay đổi cài đặt khởi động: {0}. Chi tiết: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Sửa mục khởi động</value></data>
 </root>

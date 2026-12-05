@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Press Enter to bring this window forward</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Something went wrong in the last step. The app is still running; details were written to crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Could not change startup settings: {0}. Details: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Repair startup</value></data>
 </root>

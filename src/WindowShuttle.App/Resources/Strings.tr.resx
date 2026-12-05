@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Bu pencereyi öne getirmek için Enter'a basın</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Son adımda bir hata oluştu. Uygulama hâlâ çalışıyor; ayrıntılar crash.log dosyasına yazıldı</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Başlangıç ayarları değiştirilemedi: {0}. Ayrıntılar: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Başlangıcı onar</value></data>
 </root>

@@ -98,4 +98,5 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>اضغط Enter لجلب هذه النافذة إلى المقدمة</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>حدث خطأ في الخطوة الأخيرة. ما زال التطبيق يعمل؛ كُتبت التفاصيل في crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>تعذر تغيير إعدادات بدء التشغيل: {0}. التفاصيل: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>إصلاح بدء التشغيل</value></data>
 </root>

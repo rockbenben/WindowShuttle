@@ -42,9 +42,9 @@ internal static class WpfWindowSizing
 /// <summary>Everything in this assembly that touches real WPF-UI controls (<c>ui:TitleBar</c>,
 /// <c>ui:Button</c>, <c>ui:Card</c>, the Fluent-restyled <c>CheckBox</c>/<c>ComboBox</c>) needs an
 /// <see cref="Application"/> carrying WPF-UI's <c>ThemesDictionary</c>/<c>ControlsDictionary</c> —
-/// production gets that from <c>App.xaml</c>, but the test project never creates an Application, so
-/// those controls have no template, measure to (0,0), and the whole visual tree they sit in collapses
-/// (not just those controls — the ancestor Grid too).
+/// production gets that from <c>App.xaml</c>, but a bare test executable has no App.xaml, so without
+/// this fixture those controls have no template, measure to (0,0), and the whole visual tree they sit
+/// in collapses (not just those controls — the ancestor Grid too).
 ///
 /// <see cref="Application"/> is one-per-AppDomain and thread-affine, so this fixture owns exactly one
 /// background STA thread for the life of the collection, creates the one Application on it before

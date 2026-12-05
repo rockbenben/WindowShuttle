@@ -4,6 +4,8 @@
 
 [⬇ Tải về cho Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
+Có bản ZIP chạy trực tiếp cho x64 và ARM64 cùng trình cài đặt cho x64.
+
 [English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · **Tiếng Việt** · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
@@ -22,14 +24,17 @@
 
 | Tác vụ | Phím tắt | Cử chỉ chuột | Mô tả |
 |---|---|---|---|
-| **Hoán đổi màn hình** | `Win`+`Shift`+`X` | `Ctrl`+chuột phải sang trái | Đổi chỗ toàn bộ cửa sổ giữa màn hình hiện tại và màn hình chính |
-| **Hoán đổi cửa sổ trước nhất** | `Win`+`Shift`+`Z` | `Ctrl`+chuột phải sang phải | Chỉ đổi chỗ 2 cửa sổ ở tiền cảnh của mỗi màn hình |
+| **Hoán đổi màn hình** | `Ctrl+Alt+1` | `Alt`+nhấn chuột giữa | Đổi chỗ toàn bộ cửa sổ giữa màn hình hiện tại và màn hình chính |
+| **Hoán đổi cửa sổ trước nhất** | *(chưa gán)* | `Alt`+nhấn chuột phải | Chỉ đổi chỗ 2 cửa sổ ở tiền cảnh của mỗi màn hình |
 | **Đưa về màn hình chính** | *(chưa gán)* | *(chưa gán)* | Chuyển cửa sổ đang hoạt động về màn hình chính |
 | **Đưa sang màn hình kế tiếp** | *(chưa gán)* | *(chưa gán)* | Chuyển cửa sổ sang màn hình kế bên phải |
 | **Gửi theo hướng** | *(chỉ cử chỉ)* | `Ctrl`+lướt chuột phải | Chuyển cửa sổ dưới con trỏ theo hướng lướt chuột |
 | **Gom tất cả** | *(chưa gán)* | *(chưa gán)* | Thu hồi tất cả cửa sổ từ màn hình phụ về màn hình chính |
-| **Hoàn tác** | *(chưa gán)* | `Ctrl`+nhấn chuột giữa | Khôi phục vị trí cửa sổ trước thao tác di chuyển gần nhất |
-| **Số màn hình** | *(chưa gán)* | *(chưa gán)* | Hiển thị nhanh số thứ tự ở giữa mỗi màn hình |
+| **Hoàn tác** | `Ctrl+Alt+2` | `Ctrl`+nhấn chuột giữa | Khôi phục vị trí cửa sổ trước thao tác di chuyển gần nhất |
+
+**Số màn hình** (`identify`) — Hiển thị nhanh số thứ tự ở giữa mỗi màn hình.
+
+Khi bạn ghi lại cùng một cử chỉ cho thao tác khác, cử chỉ đó được chuyển sang thao tác mới. Khi tải cấu hình cũ, ứng dụng ưu tiên các cử chỉ đã lưu trước các cử chỉ mặc định.
 
 ## Giới thiệu về 365 Open Source Plan
 

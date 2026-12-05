@@ -88,10 +88,13 @@ public partial class MainWindow
                 FontSize = 14, FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             };
+            // 描述用 Dim 而不是 Faint：它是这一行的正文（说明这个动作做什么），不是页脚提示。
+            // 这个值必须跟 ApplyTheme 里翻主题时那一遍重刷保持一致——两边原来一支写 Faint、一支写
+            // Dim，于是对比度测试按 Faint 解的那条"动作卡的描述"量的是一块屏幕上根本不出现的颜色。
             var desc = new TextBlock
             {
                 Text = Strings.Get($"Action_{ShortKey(key)}_Desc"),
-                FontSize = 11.5, Foreground = AppTheme.Faint,
+                FontSize = 11.5, Foreground = AppTheme.Dim,
                 Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap,
             };
 

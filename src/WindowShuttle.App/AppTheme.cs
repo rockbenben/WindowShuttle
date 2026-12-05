@@ -10,10 +10,10 @@ namespace WindowShuttle.App;
 /// <see cref="Apply"/> from <c>ApplicationThemeManager.Changed</c>.
 ///
 /// Deliberately plain static fields, not a ResourceDictionary/DynamicResource: MainWindowBoundsTests
-/// and friends construct a real MainWindow with no System.Windows.Application running at all (see
-/// MainWindowWpfCollection's doc comment — the test host is a bare xunit executable, not WindowShuttle.exe,
-/// so App.xaml never runs and Application.Current is null there). A DynamicResource lookup against
-/// Application.Resources would silently no-op in that context; these fields don't depend on it. Every
+/// and friends construct a real MainWindow on the test host's own bare Application (see
+/// MainWindowWpfCollection's doc comment — it is a bare xunit executable, so WindowShuttle's App.xaml
+/// never runs and only WPF-UI's two dictionaries are merged there). A DynamicResource lookup would
+/// find nothing for this palette in that context; these fields don't depend on it. Every
 /// brush is Frozen — a frozen Freezable has no dispatcher-thread affinity, so any STA thread (including
 /// the Gate-serialized test threads) can read the same instance safely, same discipline the
 /// pre-migration static brushes already used.

@@ -205,8 +205,8 @@ public class ReliabilityRegressionTests(WpfTestHost host)
     public void A_launcher_argument_does_not_make_its_command_ours()
     {
         string exe = @"C:\Apps\WindowShuttle.exe";
-        Assert.False(StartupRegistration.IsDirectCommand("\"C:\\launcher.exe\" \"" + exe + "\"", exe));
-        Assert.True(StartupRegistration.IsDirectCommand("\"" + exe + "\" --tray", exe));
+        Assert.Throws<ArgumentException>(() => ElevatedStartup.NormalizePath("\"C:\\launcher.exe\" \"" + exe + "\""));
+        Assert.Equal(exe, ElevatedStartup.NormalizePath("\"" + exe + "\""));
     }
 
     [Fact]

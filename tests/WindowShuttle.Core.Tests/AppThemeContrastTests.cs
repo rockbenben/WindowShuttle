@@ -56,7 +56,12 @@ public class AppThemeContrastTests(WpfTestHost host)
             (() => AppTheme.Ink,   Of(() => AppTheme.Panel), 4.5, "卡片上的正文"),
             (() => AppTheme.Ink,   Of(() => AppTheme.Room),  4.5, "底上的章节标题"),
             (() => AppTheme.Dim,   Of(() => AppTheme.Panel), 4.5, "窗口条目文字"),
-            (() => AppTheme.Faint, Of(() => AppTheme.Panel), 4.5, "动作卡的描述"),
+            // 条目自己的底是 ChipBg（#38000000）压在卡片 Panel 上，比 Panel 暗/深一档；文字是 Dim。
+            // 拿 Panel 直接算会得到偏高的比值——跟当年 HoverBrush 那条一样，量错底等于没量。
+            (() => AppTheme.Dim,   () => ColorContrast.Composite(
+                AppTheme.ChipBg.Color.A, AppTheme.ChipBg.Color.R, AppTheme.ChipBg.Color.G, AppTheme.ChipBg.Color.B,
+                ThemeProbe.Rgb(AppTheme.Panel)), 4.5, "地图条目文字（条目自己的凹底）"),
+            (() => AppTheme.Dim,   Of(() => AppTheme.Panel), 4.5, "动作卡的描述"),
             (() => AppTheme.Faint, Of(() => AppTheme.Room),  4.5, "拖放提示、鼠标手势警告"),
             (() => AppTheme.Beam,  Of(() => AppTheme.Panel), 4.5, "「主屏」徽章文字、屏号"),
             (() => AppTheme.Live,  Of(() => AppTheme.Panel), 4.5, "「光标」徽章文字"),
@@ -66,7 +71,7 @@ public class AppThemeContrastTests(WpfTestHost host)
             (() => AppTheme.Live,  Of(() => AppTheme.Room),  3.0, "光标所在屏的卡片描边"),
             // 悬停/聚焦态的动作行——见 HoverSurface 的注释，这是第三种正文背景，不是装饰。
             (() => AppTheme.Ink,   HoverSurface, 4.5, "悬停行上的动作名"),
-            (() => AppTheme.Faint, HoverSurface, 4.5, "悬停行上的动作描述"),
+            (() => AppTheme.Dim,   HoverSurface, 4.5, "悬停行上的动作描述"),
             (() => AppTheme.Edge,  HoverSurface, 3.0, "悬停行上的未绑定虚线圈"),
             // 见类注释：深色下面自己也得帮忙撑边界，浅色下交给 Edge，只保一条"不能跟底同色"的下限。
             (() => AppTheme.Panel, Of(() => AppTheme.Room), dark ? 1.25 : 1.08, "卡片的面要能从底上浮起来"),

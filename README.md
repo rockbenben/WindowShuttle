@@ -16,34 +16,32 @@
 - **One window or the whole screen, same tool.** Seven actions on one scale: send this one somewhere, trade two screens outright, or gather everything home after a monitor comes off. All of them from the keyboard, the mouse, the tray menu or the CLI.
 - **Geometry is recomputed, not copied.** Mixed DPI is the main case, not an edge case: sizes are rescaled for the destination, maximized stays maximized, minimized restores on the new screen, and a snapped window keeps its half or its quarter.
 - **The map is the control surface.** The panel at the top draws your monitors at the size and position they actually have on your desk — drag a window from one card to another and it moves. The map redraws after every move, so it always shows where the windows are now; hover a truncated chip to read its full title. The destination card highlights while you drag.
-- **Nothing to commit to.** One portable exe, no installer, no account. It stays offline unless you ask it to check for updates — you can run a check once or enable checks at launch. Windows only.
+- **Portable or installed.** Run a single executable from a ZIP or use the x64 installer. WindowShuttle works offline unless you ask it to check for updates.
 
 ## Does it fit your setup
 
 | Area | Support |
 |---|---|
-| **Windows** | 10 or 11 |
-| **Architecture** | x64. Only x64 builds are published — there is no native ARM64 one |
-| **.NET** | Not needed for the standalone build; the smaller one wants the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **Windows** | Windows 10 or 11 on x64, Windows 11 on ARM64 |
+| **Architecture** | x64 and native ARM64 ZIPs. The installer is x64. |
+| **.NET** | The installer and standalone ZIPs include .NET. Smaller ZIPs require the matching [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). |
 | **Monitors** | Two or more. The screen-to-screen actions need at least two; on a single screen they answer *Only one screen* (or *nothing to do*) and move nothing |
 | **Mixed DPI / resolutions** | Supported, and the point of the thing: geometry is rescaled for the target screen instead of copied pixel-for-pixel |
 | **Admin-owned windows** | Need WindowShuttle itself to run elevated — see [Known limitations](#known-limitations) |
 
 ## Download
 
-**[⬇ Get the latest release](https://github.com/rockbenben/WindowShuttle/releases/latest)** — Windows x64.
+**[⬇ Get the latest release](https://github.com/rockbenben/WindowShuttle/releases/latest)**
 
-- **`WindowShuttle-<version>-win-x64.zip`** — standalone; nothing else required. Unzip and run. Take this if you're unsure.
-- **`WindowShuttle-<version>-win-x64-needs-dotnet10.zip`** — the same app without the bundled runtime; requires the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) already installed on the machine. Much the smaller download; the release page prints both sizes.
-- **`WindowShuttle.exe`** — that same build as the zip above, with no zip around it: click, run, or drop it over your existing copy to update. Windows offers the runtime download if it is missing.
+- **`WindowShuttle-<version>-setup.exe`** installs for the current user on x64, includes .NET, and adds a Start menu shortcut. Run a newer installer to upgrade in place.
+- **`WindowShuttle-<version>-win-{x64,arm64}.zip`** includes the runtime. Unzip the package matching your Windows architecture and run `WindowShuttle.exe`.
+- **`WindowShuttle-<version>-win-{x64,arm64}-needs-dotnet10.zip`** is the smaller portable download. Install the matching [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) first.
 
-All three unpack to (or already are) the same single-file `WindowShuttle.exe` — no installer, no account. The only difference is startup cost: the standalone exe unpacks itself to a temp folder on every launch, which makes it slower to start than the runtime-installed build — most visibly on a one-shot CLI call like `list`. That gap doesn't touch the resident tray app or hotkey response — it's paid once at launch either way, not on every swap.
-
-The exe isn't code-signed, so Windows SmartScreen warns on first run: click **More info → Run anyway**.
+Replace the executable to upgrade a portable copy. If Windows SmartScreen flags an unsigned download, choose **More info → Run anyway** after verifying the download against `SHA256SUMS.txt`.
 
 **When something goes wrong.** If an action ever dies mid-step, the app recovers, keeps running, and says so on a card — the details are appended to `%APPDATA%\WindowShuttle\crash.log`. The same log catches side failures (a notification or map refresh that failed) without reversing a move that already completed. The file only exists if something actually went wrong; an empty search there is itself the answer.
 
-**Removing it.** There is no installer, so there is nothing to uninstall — with one exception: if you ever ticked *As administrator*, WindowShuttle registered a **scheduled task**, and deleting the exe would leave that task behind, pointing every logon at a file that no longer exists. Untick *Start with Windows* first — that clears both the task and the registry entry — then delete the exe. Settings live in `%APPDATA%\WindowShuttle` and can go with it.
+**Removing it.** Open Windows Settings as the installing user and confirm uninstall. Cancelling leaves startup as it was. Removing elevated startup for this copy may prompt for same-account UAC consent. If the executable is missing, uninstall can still finish. Check Windows Startup Apps and Task Scheduler for entries pointing to the old path. For a portable copy, turn off *Start with Windows* before deleting the executable. Uninstall keeps your settings in `%APPDATA%\WindowShuttle`.
 
 ## The seven actions
 
@@ -67,7 +65,7 @@ There is also one tool that moves nothing: **Identify screens**, the button next
 
 ### Mouse gestures
 
-Your hand is already on the mouse, so four gestures ship bound. Every action has a gesture slot next to its shortcut slot in the main window — click it and perform the gesture to record, `Delete` to clear.
+Four mouse gestures ship bound. Click the gesture slot next to an action and perform the gesture to record it, or press `Delete` to clear it. Recording a gesture already used by another action moves it to the new action. When loading an older configuration, WindowShuttle keeps your saved bindings and supplies available defaults only for actions missing from the file.
 
 | Modifier | Right button — this one window | Middle button — a pile of windows |
 |---|---|---|
@@ -116,12 +114,13 @@ The bar along the bottom of the main window, plus the Updates menu in the title 
   It only touches windows with zero overlap with any monitor, so anything you can still see stays put, and it deliberately does **not** take the undo slot: undo still steps back the last move *you* made.
 - **Keep running in the tray when closed** *(on)* — the close button hides the window instead of exiting. Turn it off and closing the window quits.
 - **Check for updates at startup** *(off, under Updates in the title bar)* — the only thing in this program that ever goes online. Tick it and each launch asks GitHub once whether a newer release exists; if there is one, the standalone zip is downloaded, its SHA-256 is checked against the one published next to it, and the card says where the new program landed. It does **not** replace the running copy — Windows locks the exe that is executing, and overwriting it leaves a half-installed program behind. Choose *Updates → Check now* for a one-time check, even when startup checks are off. Each check downloads and verifies the archive again; interrupted extraction never produces a ready update.
-- **Start with Windows** *(**on**)* — a tray-resident tool that doesn't start with the machine loses half its point. The plain tier is a `HKCU\...\Run` entry passing `--tray`, so the boot launch goes straight to the tray without putting a window in your face; launching the exe yourself opens the main window.
-- **As administrator** *(off; under Start with Windows)* — swaps the registry entry for a **Run-with-highest-privileges scheduled task**: one UAC prompt when you tick it, then each logon starts silently elevated. Both portable single-file packages support this, including paths with spaces or Chinese characters; Program Files is not required. A protected folder is recommended because replacing a writable exe changes what the elevated task runs. Failed operations report the actual reason and log location.
+- **Start with Windows** (opt-in) uses a current-user Run entry in installed copies and a Startup folder shortcut in portable copies. Login starts the app in the tray. Use Repair startup after moving the executable.
+- **As administrator** *(off; under Start with Windows)* — replaces the Run entry or Startup shortcut with a **Run-with-highest-privileges scheduled task**: one UAC prompt when you tick it, then each logon starts silently elevated. Both portable single-file packages support this, including paths with spaces or Chinese characters; Program Files is not required. A protected folder is recommended because replacing a writable exe changes what the elevated task runs. Failed operations report the actual reason and log location.
+  When Windows confirms the scheduled task is absent, you can enable ordinary startup or leave startup off.
 
   This is the only complete fix for the two elevated-window limitations (their windows can't be moved, and gestures go dead while one holds the foreground — which in daily use looks like "my flick suddenly turned into a right-drag/copy"). Every bypass we measured, including handing the move to Windows' own `Win+Shift` keys, dies on UIPI. Elevation removes both walls together.
 
-  **The first launch does not ask for this** — it only turns on plain autostart. Elevation buys exactly those two things, and if you never hit them you never need it; the app speaks up when you do — the toast shown when a move is refused and the one shown when gestures go dead both offer to restart elevated, and *Restart as administrator* sits in the tray menu. Tick the box to make it permanent; unticking deletes the task (one more UAC). While resident elevated, the CLI from a non-elevated terminal keeps working (the message filter allows it).
+  **The first launch does not ask for this** — startup is opt-in in settings. Elevation buys exactly those two things, and if you never hit them you never need it; the app speaks up when you do — the toast shown when a move is refused and the one shown when gestures go dead both offer to restart elevated, and *Restart as administrator* sits in the tray menu. Tick the box to make it permanent; unticking deletes the task (one more UAC). While resident elevated, the CLI from a non-elevated terminal keeps working (the message filter allows it).
 
 ## CLI
 
@@ -174,7 +173,7 @@ If WindowShuttle is already resident in the tray, running a CLI command relays i
 - **Windows on another virtual desktop are invisible to WindowShuttle, on purpose.** Windows marks a window as "cloaked" while its virtual desktop isn't the active one — the same flag used for suspended UWP apps — and WindowShuttle treats cloaked windows as not there, so they're excluded from every action, including `list`. This is deliberate, not a bug: `gather` reaching across desktops to yank a window onto your current screen would be more surprising than just leaving it where it is. Switch to that virtual desktop first if you want to move something on it.
 
 - **Desktop coordinates and recovery.** The map uses desktop pixel coordinates, including vertically stacked screens and gaps. Gather also brings fully off-screen windows back when only one screen remains. A failed move keeps the previous undo; a partially failed undo preserves the remaining targets. If saving the final snapshot fails, the next undo reads the recovery snapshot in `undo.json.pending`.
-- **Portable elevated autostart.** Portable single-file builds support elevated logon tasks from user-writable locations without requiring Program Files; protected deployment remains recommended. Legacy task paths with surrounding quotes are normalized, and task registration/removal is verified before updating the Run entry. Operations report actual failure reasons in crash.log.
+- **Portable elevated autostart.** Portable single-file builds support elevated logon tasks from user-writable locations without requiring Program Files; protected deployment remains recommended. Legacy task paths with surrounding quotes are normalized, and task registration/removal is verified before updating ordinary startup entries. Operations report actual failure reasons in crash.log.
 - **Update verification.** Each update check downloads and verifies the release package again. Download-body reads share the check's deadline, and verification and extraction run away from the UI thread. Checks in one process are serialized.
 
 ## Languages
@@ -200,16 +199,21 @@ WindowShuttle.exe --shots <directory>  # render every window to PNG: 2 themes x 
 
 `--smoke` reports through a marker file at `%TEMP%\windowshuttle-smoke.txt` (`OK`, or the exception) rather than an exit code. Why each switch exists is documented in `src/WindowShuttle.App/App.SelfCheck.cs`.
 
-Publish a single-file build (win-x64):
+Publish the four single-file builds, then compile the x64 Inno Setup package:
 
-```bash
-dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64              # standalone, no runtime required
-dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64-needs-dotnet10  # small, needs the .NET 10 desktop runtime
+```powershell
+$tag = 'v1.2.3'
+foreach ($profile in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
+    dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=$profile -p:Version=$($tag.Substring(1))
+    if ($LASTEXITCODE) { throw "Publish failed for $profile" }
+}
+./tools/build-installer.ps1 -Tag $tag -OutputDirectory dist/release
+./tools/package-release.ps1 -Tag $tag -Installer "dist/release/WindowShuttle-$tag-setup.exe" -OutputDirectory dist/release
 ```
 
-After publishing both profiles, run `pwsh ./tools/package-release.ps1 -Tag vX.Y.Z -OutputDirectory <directory>` locally to package them, verify both unpacked builds with `--smoke`, and generate checksums. CI uses the same script before uploading.
+Use PowerShell 7.4 or later and Inno Setup 6. The packaging script compares the ZIP contents against the builds, runs `--smoke` for the local architecture, and generates checksums.
 
-Every push runs the tests, the `--smoke` self-check and the CLI exit codes. The other self-check switch, `--shots`, renders the whole screenshot matrix — it is far too slow for CI, so it is available as a local tool, documented in [`docs/manual-checks.md`](docs/manual-checks.md). Pushing a `v*` tag additionally publishes both builds, writes `SHA256SUMS.txt` and attaches a build-provenance attestation, so a downloaded asset can be checked with `gh attestation verify <file> -R rockbenben/WindowShuttle` rather than trusting a checksum that sits on the same page as the file it vouches for.
+Every push runs the tests, `--smoke`, and CLI exit-code checks. The `--shots` screenshot matrix runs locally. A stable tag also verifies the installer and runs the release ZIPs on their native architectures before publication. Every package is listed in `SHA256SUMS.txt` and can be verified with `gh attestation verify <file> -R rockbenben/WindowShuttle`.
 
 What no runner can reach — a real UAC prompt, physically unplugging a display, gestures while an elevated window holds the foreground, a key press that synthetic input reports differently from a real finger, and anything judged by eye — is in [`docs/manual-checks.md`](docs/manual-checks.md), grouped by *why* each one needs hands. Walk it before tagging.
 
