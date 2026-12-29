@@ -12,10 +12,17 @@ $ErrorActionPreference = 'Stop'
 $PublishRoot = (Resolve-Path -LiteralPath $PublishRoot).ProviderPath
 $Installer = (Resolve-Path -LiteralPath $Installer).ProviderPath
 if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) { throw "Missing installer: $Installer" }
-New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-$outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).ProviderPath
+if ([IO.Path]::GetExtension($Installer) -ine '.exe') { throw "Installer extension must be .exe: $Installer" }
 
 $expectedVersion = $Tag.Substring(1)
+function Assert-ProductVersion([string]$Path) {
+    # Inno Setup may pad ProductVersion; .NET may append +commit metadata.
+    $productVersion = ([string]([Diagnostics.FileVersionInfo]::GetVersionInfo($Path).ProductVersion)).Trim()
+    if (($productVersion -split '\+', 2)[0] -cne $expectedVersion) {
+        throw "Expected product version $expectedVersion in $Path, got '$productVersion'"
+    }
+}
+Assert-ProductVersion $Installer
 $profiles = foreach ($arch in 'x64', 'arm64') {
     foreach ($form in '', '-needs-dotnet10') {
         $directory = Join-Path $PublishRoot "publish-$arch$form"
@@ -34,26 +41,34 @@ $profiles = foreach ($arch in 'x64', 'arm64') {
             if ($reader.ReadUInt16() -ne $machine) { throw "Expected $arch PE: $exe" }
         } finally { $stream.Dispose() }
         # A successful smoke does not prove that a stale publish directory contains this release.
-        $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion
-        if (($productVersion -split '\+', 2)[0] -cne $expectedVersion) {
-            throw "Expected product version $expectedVersion in $exe, got '$productVersion'"
-        }
+        Assert-ProductVersion $exe
         @{ Arch = $arch; Form = $form; Exe = $exe }
     }
 }
 
-$executables = @($Installer) + $profiles.Exe
-$signatures = @(Get-AuthenticodeSignature -LiteralPath $executables)
-$signedCount = @($signatures | Where-Object Status -eq Valid).Count
-if ($RequireSigning -and $signedCount -ne $executables.Count) { throw 'Configured signing did not produce valid signatures for every executable' }
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+$outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).ProviderPath
+$installerAsset = Join-Path $outputRoot "WindowShuttle-$Tag-setup.exe"
+# Validate and sign-check the exact snapshot that will be promoted.
+$snapshot = Join-Path $outputRoot (".installer-$([guid]::NewGuid()).exe")
+try {
+    [IO.File]::Copy($Installer, $snapshot)
+    Assert-ProductVersion $snapshot
+    $executables = @($snapshot) + $profiles.Exe
+    $signatures = @(Get-AuthenticodeSignature -LiteralPath $executables)
+    $signedCount = @($signatures | Where-Object Status -eq Valid).Count
+    if ($RequireSigning -and $signedCount -ne $executables.Count) { throw 'Configured signing did not produce valid signatures for every executable' }
+    [IO.File]::Move($snapshot, $installerAsset, $true)
+} finally {
+    Remove-Item -LiteralPath $snapshot -Force -ErrorAction SilentlyContinue
+}
 $signing = if ($signedCount -eq $executables.Count) {
     'All five executables have verified Authenticode signatures. / 五个可执行文件均已验证 Authenticode 签名。'
 } else {
     'Some or all executables are unsigned. If SmartScreen appears, choose **More info → Run anyway**. / 部分或全部可执行文件未经代码签名。若出现 SmartScreen 提示，请选择**更多信息 → 仍要运行**。'
 }
 
-$installerAsset = Join-Path $outputRoot "WindowShuttle-$Tag-setup.exe"
-if ($installerAsset -ne $Installer) { Copy-Item -LiteralPath $Installer -Destination $installerAsset -Force }
+
 $assets = @($installerAsset)
 $nativeArch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
 foreach ($profile in $profiles) {
@@ -64,6 +79,7 @@ foreach ($profile in $profiles) {
         Expand-Archive -LiteralPath $zip -DestinationPath $sandbox
         $unpackedExe = Join-Path $sandbox 'WindowShuttle.exe'
         if ((Get-FileHash -LiteralPath $profile.Exe).Hash -ne (Get-FileHash -LiteralPath $unpackedExe).Hash) { throw "ZIP content mismatch: $zip" }
+        Assert-ProductVersion $unpackedExe
         if ($profile.Arch -eq $nativeArch) {
             & "$PSScriptRoot/test-release-smoke.ps1" -Executable $unpackedExe
         }
