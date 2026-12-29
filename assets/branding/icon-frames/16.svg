@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="WindowShuttle">
+  <!-- Native small-viewport artwork: two differently sized monitors with an overlap cut. -->
+  <rect x="0.25" y="0.25" width="15.5" height="15.5" rx="3.6" fill="#14161E"/>
+  <rect x="1" y="3" width="9.5" height="6.25" rx="0.85" fill="#FFD166"/>
+  <rect x="6.65" y="7.0" width="8.6" height="6.55" rx="1.6" fill="#14161E"/>
+  <rect x="7.55" y="7.9" width="6.8" height="4.75" rx="0.85" fill="#6FC3F7"/>
+</svg>

@@ -77,21 +77,18 @@ public sealed class TrayService : IDisposable
 
         _icon = new TaskbarIcon
         {
-            IconSource = new System.Windows.Media.Imaging.BitmapImage(
-                // ⚠️ URI 写死程序集名（;component/WindowShuttle），不靠 `pack://application:,,,/`——
-                // 那条形式指的是**入口程序集**：在应用里恰好是本程序，但换个宿主（测试进程、未来的
-                // 单文件自包含宿主）就指到别处，图标静默变空。资源键是全小写的 assets/windowshuttle.ico。
-                new Uri("pack://application:,,,/WindowShuttle;component/assets/windowshuttle.ico")),
             ToolTipText = Strings.Lf("Tray_Tip", Strings.Get("App_Name")),
             // 托盘提示包含左右键指引（Tray_Tip）：光有产品名，新用户不知道这个图标左键是打开、右键是菜单。
             // shell 提示有 127 字符上限（Win10+），新语言的译文超了会被悄悄截尾——加语言时量一眼。
             ContextMenu = menu,
         };
-        // 同步载入图标。IconSource 走异步线程转换，而构造函数下方 ForceCreate 紧随其后；
-        // 若 Icon 为空句柄，Shell_NotifyIcon(NIM_ADD) 携带 NIF_ICON 会直接被系统拒绝抛出 TryCreate failed。
+        // 同步加载系统小图标尺寸的原生帧（16、20、24…），不要让 IconSource 的异步转换
+        // 覆盖它，也不要使用 Icon(Stream) 默认选择的较大帧再缩小。ForceCreate 之前必须有句柄。
+        // URI 显式绑定 WindowShuttle 程序集；测试宿主的入口程序集没有此资源。
         using (var stream = Application.GetResourceStream(new Uri("pack://application:,,,/WindowShuttle;component/assets/windowshuttle.ico"))?.Stream)
         {
-            if (stream != null) _icon.Icon = new System.Drawing.Icon(stream);
+            if (stream != null) _icon.Icon = LoadTrayIcon(stream,
+                Math.Max(16, GetSystemMetrics(49)), Math.Max(16, GetSystemMetrics(50)));
         }
         // 自查模式下分配独立 GUID，避免与正在运行的驻留实例路径冲突导致 Shell_NotifyIcon 拒绝创建。
         if (App.InSelfCheck) _icon.Id = Guid.NewGuid();
@@ -127,6 +124,13 @@ public sealed class TrayService : IDisposable
 
         router.Executed += OnExecuted;
     }
+
+    // SM_CXSMICON / SM_CYSMICON: native notification-area image size at system DPI.
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    internal static System.Drawing.Icon LoadTrayIcon(System.IO.Stream stream, int width, int height)
+        => new(stream, width, height);
 
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "FindWindowW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern nint FindWindow(string? lpClassName, string? lpWindowName);

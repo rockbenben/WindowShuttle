@@ -338,7 +338,7 @@ public partial class App
     /// <c>Loaded</c> 上，而这个 TaskbarIcon 从不进可视树，少了 <c>ForceCreate()</c> 就是"应用照常跑、
     /// 快捷键照常用，托盘里什么都没有"——一种不抛异常、不写日志、只有人眼看得见的失败。
     ///
-    /// 顺带覆盖了 <c>IconSource</c> 那个 pack URI：图标资源哪天没被打进程序集，这里也会红。
+    /// 顺带覆盖了同步加载的 pack URI：图标资源哪天没被打进程序集，这里也会红。
     ///
     /// 建完立刻 <c>Dispose()</c> 把 shell 图标交还回去——自查进程不该在用户托盘里留下一个僵尸图标。
     /// 用一个真的 <see cref="TrayService"/> 而不是裸 TaskbarIcon：要验的就是产品那条路径本身。</summary>
