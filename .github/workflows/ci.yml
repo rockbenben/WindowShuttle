@@ -354,10 +354,29 @@ jobs:
           artifact-ids: ${{ needs.build-release.outputs.artifact-id }}
           path: release-assets
       - name: Verify the release intent and asset manifest
+        id: release_guard
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: ./tools/publish-release.ps1 -Phase Guard -AppName WindowShuttle -Tag $env:TAG -Commit $env:SOURCE_COMMIT -AssetDirectory release-assets
+      - name: Compose release body
+        if: steps.release_guard.outputs.preserve_body != 'true'
+        env:
+          SIGNING: ${{ needs.build-release.outputs.signing }}
+        shell: pwsh
+        run: |
+          $body = @'
+          **Downloads / 下载**
+
+          - `WindowShuttle-__TAG__-setup.exe` installs for the current user on x64 and includes .NET. / x64 安装包，按用户安装，内含 .NET 运行时。
+          - `WindowShuttle-__TAG__-win-{x64,arm64}.zip` includes the .NET runtime. Pick x64 for Windows 10 or 11 x64, or ARM64 for Windows 11 on Arm. / 自包含便携版，解压即可运行。Windows 10 或 11 x64 选 x64，Windows 11 ARM 设备选 ARM64。
+          - ZIPs ending in `-needs-dotnet10.zip` require the matching [x64 or ARM64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). / 精简便携版需要已安装相同架构的 .NET 10 桌面运行时。
+
+          __SIGNING__
+
+          Check downloads against `SHA256SUMS.txt`. To verify build provenance, run `gh attestation verify WindowShuttle-__TAG__-setup.exe -R rockbenben/WindowShuttle`. / 可用 `SHA256SUMS.txt` 校验下载文件，并用上面的命令验证构建来源。
+          '@
+          Set-Content -Path release-body.md -Value ($body.Replace('__TAG__', $env:TAG).Replace('__SIGNING__', $env:SIGNING)) -Encoding utf8
       - name: Upload a release draft
         id: upload
         uses: softprops/action-gh-release@v3
@@ -369,17 +388,8 @@ jobs:
           overwrite_files: false
           fail_on_unmatched_files: true
           files: release-assets/*
-          body: |
-            **Downloads / 下载**
-
-            - `WindowShuttle-${{ github.ref_name }}-setup.exe` installs for the current user on x64 and includes .NET. / x64 安装包，按用户安装，内含 .NET 运行时。
-            - `WindowShuttle-${{ github.ref_name }}-win-{x64,arm64}.zip` includes the .NET runtime. Pick x64 for Windows 10 or 11 x64, or ARM64 for Windows 11 on Arm. / 自包含便携版，解压即可运行。Windows 10 或 11 x64 选 x64，Windows 11 ARM 设备选 ARM64。
-            - ZIPs ending in `-needs-dotnet10.zip` require the matching [x64 or ARM64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). / 精简便携版需要已安装相同架构的 .NET 10 桌面运行时。
-
-            ${{ needs.build-release.outputs.signing }}
-
-            Check downloads against `SHA256SUMS.txt`. To verify build provenance, run `gh attestation verify WindowShuttle-${{ github.ref_name }}-setup.exe -R rockbenben/WindowShuttle`. / 可用 `SHA256SUMS.txt` 校验下载文件，并用上面的命令验证构建来源。
-          generate_release_notes: true
+          body_path: ${{ steps.release_guard.outputs.preserve_body != 'true' && 'release-body.md' || '' }}
+          generate_release_notes: ${{ steps.release_guard.outputs.preserve_body != 'true' }}
       - name: Verify the draft, publish and read back
         env:
           GH_TOKEN: ${{ github.token }}
