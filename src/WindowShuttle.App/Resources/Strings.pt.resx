@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Este atalho está em uso por outro programa</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Não definido</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Uma direção só pode ser desenhada — um atalho não carrega uma</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Pressione uma combinação de teclas — Esc cancela</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Pressione uma combinação de teclas (uma letra, um dígito ou F1–F24) — Esc cancela</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Clique para gravar um gesto do mouse</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Segure Ctrl, Alt ou Shift e clique — Esc cancela</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Disposição dos monitores</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Ações</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Atalhos e gestos</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Atualizar</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Arraste um item de janela no mapa para outro monitor para movê-la</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Tamanhos e posições em pixels da área de trabalho</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Clique em um espaço de tecla para gravar um atalho ou gesto do mouse; Delete apaga</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>As telas seguem a disposição da área de trabalho. A largura dos cartões varia conforme o número de janelas.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Clique no campo para gravar, Delete para limpar</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Cursor</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Pressione Enter para trazer esta janela para a frente</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Ocorreu um erro na última etapa. O app continua em execução; os detalhes foram gravados em crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Não foi possível alterar a inicialização: {0}. Detalhes: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Reparar início</value></data>
+  <data name="Settings_Windows"><value>Comportamento das janelas</value></data>
+  <data name="Settings_StartupAndTray"><value>Inicialização e bandeja</value></data>
+  <data name="Map_Search"><value>Buscar janela</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F para buscar, Enter para ir ao primeiro resultado, Esc para limpar</value></data>
+  <data name="Map_DropHere"><value>Solte aqui</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Aponte para a janela, segure {0}, mova o mouse rapidamente em direção à tela de destino e solte.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Botão direito</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Botão do meio</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Tela {0} · Janelas abertas: {1}. Clique para ver a lista</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Clique em uma tela para ver as janelas</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>Voltar à visão geral</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Ação</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Atalho de teclado</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Gesto do mouse</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Só gestos</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Adicione um gesto do mouse a “Enviar por direção” para mover janelas diretamente.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Adicionar</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Janelas {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>Mais apps: {0}</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Ver tudo</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>App desconhecido</value></data>
 </root>

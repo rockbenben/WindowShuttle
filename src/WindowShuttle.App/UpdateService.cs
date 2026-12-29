@@ -48,7 +48,8 @@ public static class UpdateService
     public const string ReleasePage = "https://github.com/rockbenben/WindowShuttle/releases";
     private const string ChecksumsAsset = "SHA256SUMS.txt";
 
-    /// <summary>Where an unpacked update is put: %LOCALAPPDATA%\WindowShuttle\Updates\&lt;version&gt;\.
+    /// <summary>Where an unpacked update is put: %LOCALAPPDATA%\WindowShuttle\Updates\&lt;cpu&gt;\&lt;version&gt;\
+    /// (one folder per process architecture, see <see cref="UpdatePackage.CacheDirectory"/>).
     /// Per-user and outside the program's own folder, so it survives the program being moved or
     /// replaced, and findable without knowing where the exe was installed.</summary>
     public static string UpdatesRoot => Path.Combine(

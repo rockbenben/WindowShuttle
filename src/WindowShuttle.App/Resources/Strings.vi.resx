@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Phím tắt này đang bị chương trình khác dùng</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Chưa gán</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Hướng chỉ có thể vuốt ra — phím tắt không mang được hướng</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Nhấn tổ hợp phím — Esc để hủy</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Nhấn tổ hợp phím (chữ cái, chữ số hoặc F1–F24) — Esc để hủy</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Bấm để ghi thao tác chuột</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Giữ Ctrl, Alt hoặc Shift rồi nhấp — Esc để hủy</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Bố cục màn hình</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Thao tác</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Phím tắt và cử chỉ</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Làm mới</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Kéo mục cửa sổ trong bản đồ sang màn hình khác để di chuyển</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Kích thước và vị trí theo tọa độ điểm ảnh màn hình</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Bấm vào ô phím để ghi phím tắt hoặc thao tác chuột; Delete để xóa</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Vị trí màn hình theo bố cục máy tính. Độ rộng của thẻ thay đổi theo số cửa sổ.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Bấm vào ô để ghi, nhấn Delete để xóa</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Con trỏ</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Nhấn Enter để đưa cửa sổ này lên trước</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Đã xảy ra lỗi ở bước vừa rồi. Ứng dụng vẫn đang chạy; chi tiết đã được ghi vào crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Không thể thay đổi cài đặt khởi động: {0}. Chi tiết: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Sửa mục khởi động</value></data>
+  <data name="Settings_Windows"><value>Hoạt động của cửa sổ</value></data>
+  <data name="Settings_StartupAndTray"><value>Khởi động và khay hệ thống</value></data>
+  <data name="Map_Search"><value>Tìm cửa sổ</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F để tìm, Enter để đến kết quả đầu tiên, Esc để xóa</value></data>
+  <data name="Map_DropHere"><value>Thả vào đây</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Trỏ chuột vào cửa sổ, giữ {0}, vẩy chuột về phía màn hình đích rồi thả ra.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Nút chuột phải</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Nút chuột giữa</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Màn hình {0}, {1} cửa sổ. Bấm để xem danh sách</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Bấm vào màn hình để xem các cửa sổ</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>Về tổng quan</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Thao tác</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Phím tắt</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Cử chỉ chuột</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Chỉ dùng cử chỉ</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Thêm cử chỉ chuột cho “Gửi theo hướng” để di chuyển cửa sổ trực tiếp.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Thêm</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Cửa sổ {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>Thêm {0} ứng dụng</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Xem tất cả</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>Ứng dụng không xác định</value></data>
 </root>

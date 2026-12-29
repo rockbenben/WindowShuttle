@@ -7,7 +7,7 @@ public static class Languages
 {
     public static readonly (string Native, string Code)[] All =
     {
-        ("中文", "zh-CN"),
+        ("简体中文", "zh-CN"),
         ("繁體中文", "zh-TW"),
         ("English", "en"),
         ("日本語", "ja"),

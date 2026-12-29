@@ -24,15 +24,20 @@ public static class CliParser
           undo                restore positions from before the last move
           identify            flash each screen's number on that screen
           list                print monitors and movable windows as JSON
+          serve --stdio       read one list per line, write one JSON response per line until EOF
           --help / -h         print this help and exit 0
 
         exit codes: 0 done, 1 nothing to do, 2 some windows failed, 3 error
         """;
 
     /// <summary>「问问题」和「打错命令」必须是两种结局：--help/-h 单独出现时
-    /// 打 Usage 到 stdout、退出码 0。纯函数放这里是为了能测；分流在 App.OnStartup。</summary>
+    /// 打 Usage 到 stdout、退出码 0。纯函数放这里是为了能测；分流在 Program.Main。</summary>
     public static bool IsHelp(string[] args)
         => args.Length == 1 && args[0] is "--help" or "-h";
+
+    // A query stream belongs to the calling process and must never be accepted by the tray IPC parser.
+    public static bool IsQuerySession(string[] args)
+        => args is [var verb, "--stdio"] && verb.Equals("serve", StringComparison.OrdinalIgnoreCase);
 
     public static CliCommand? Parse(string[] args)
     {

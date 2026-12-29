@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -7,6 +9,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using WindowShuttle.App.I18n;
 using WindowShuttle.Core;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace WindowShuttle.App;
 
@@ -17,7 +20,7 @@ public partial class MainWindow
     /// 原来的顺序是围绕"整屏互换是主打"排的，于是最常用的按方向送屏排在第 5，而它上面两个
     /// （送去主屏、送去下一块屏）出厂根本没绑定——一屏列表里，最该先看见的那个反而在中间。
     ///
-    /// 这个顺序还顺带把出厂手势表编码进了两列布局（默认宽度就是两列，见下面的分列门槛，行优先填充）：
+    /// 这个顺序还顺带把出厂手势表编码进了两列布局（行优先填充）：
     ///
     ///     按方向送屏   撤销        ← Ctrl+右键 / Ctrl+中键
     ///     对调最前窗口 整屏互换     ← Alt+右键  / Alt+中键
@@ -35,30 +38,14 @@ public partial class MainWindow
 
     private readonly Dictionary<string, Border> _caps = [];
 
-    /// <summary>刚成功录到/清空的键位：焦点还留在它上面（Tab 不丢位置），但不再监听按键。
-    /// 否则下一次按键会静默改绑，Delete 也会把刚设好的绑定清掉；点它一下才重新进入录制。</summary>
+    /// <summary>刚成功录到/清空的键位：焦点还留在它上面（Tab 不丢位置），但不再监听新的组合键
+    /// （Delete/Backspace 例外，仍可直接清空，见 OnHotkeyRecord）。否则下一次按键会静默改绑；
+    /// 点它一下才重新进入录制。</summary>
     private readonly HashSet<Border> _hotkeyRecordingSuppressed = [];
 
-    // 分列门槛，量的是动作区自己的可用宽度，不是窗口宽度。多切一列是为了修"卡片太宽"这个毛病：
-    // 卡宽到 780 DIP 时，动作名在最左、键位在最右，中间几百像素空白要横扫；切一列让每张回到
-    // 500 上下这个"名字和键位互相够得着"的宽度。
-    //
-    // 踩过两次，都记在这儿：
-    // ① 第一版按**窗口**宽度写成 940，而默认窗口恰好 912——门槛卡在默认尺寸上方一点点，默认打开
-    //    就是单列。门槛要量真正被切分的那个容器。
-    // ② 第二版（760 / 1160）只考虑了"卡片不能太宽"这一头，没考虑另一头。两个数都是解出来的，不是挑的：一张动作卡窄于约 420 DIP，最长的动作名就会被 TextTrimming
-    // 切成省略号。实测（--shots 逐宽扫俄语，最长的两条是「Поменять экраны местами」和
-    // 「Поменять передние окна」）：卡宽 384 截断、426 完整，边界落在 400–420 之间。
-    //
-    // 于是门槛 = 列数 × 420 + 列间距：两列 2×420+14 ≈ 854 → 870；三列 3×420+28 ≈ 1288 → 1300。
-    //
-    // 旧值 760 / 1160 是按"能塞下就切"定的，比这条边界低一大截，于是**两个档位各有一段会截断**：
-    // 两列在动作区 760–854（卡 380–420）、三列在 1160–1288（卡 387–420）。三列那一段尤其阴险，
-    // 因为切成三列反而让每张卡比两列时**更窄**（1232 处：两列 609 vs 三列 391），用户把窗口拉宽
-    // 反而看到名字被截断。1920×1080@150% 最大化正好落在那一段里，是最常见的笔记本配置之一。
-    // internal 而不是 private：MainWindowCompactLayoutTests 要拿它们**算出**探测宽度。写死数字的
-    // 测试在这里等于没有——门槛调低时探针不会跟着挪进危险区，测试照样绿（实测过一次）。
-    internal const double TwoColumnMinWidth = 870, ThreeColumnMinWidth = 1300;
+    // 俄语最长动作名实测 260 DIP。每组另留 24 给内边距，两个 116 给键位，
+    // 加上取整余量共 520。按滚动条内的实际宽度分组。
+    internal const double TwoColumnMinWidth = 1040, ThreeColumnMinWidth = 1560;
 
     /// <summary>动作卡的列数，由 <see cref="OnActionsResized"/> 按可用宽度写，ItemsPanel 里的
     /// UniformGrid 绑它。做成依赖属性而不是在 SizeChanged 里顺着视觉树去摸那个 UniformGrid：
@@ -74,46 +61,95 @@ public partial class MainWindow
         set => SetValue(ActionColumnsProperty, value);
     }
 
-    // ---------- 动作卡 + 快捷键/鼠标手势录制 ----------
+    private const double IconSize = 34, IconGap = 12;
+
+    // ---------- 动作行 + 快捷键/鼠标手势录制 ----------
     private void BuildActionRows()
     {
         foreach (var key in ActionKeys)
         {
-            var cap = BuildCap(key);
+            var icon = new Wpf.Ui.Controls.SymbolIcon
+            {
+                Symbol = key switch
+                {
+                    "ToDirection" => SymbolRegular.ArrowMove20,
+                    "Undo" => SymbolRegular.ArrowUndo20,
+                    "SwapTop" => SymbolRegular.WindowMultipleSwap20,
+                    "Swap" => SymbolRegular.ArrowSwap20,
+                    "ToPrimary" => SymbolRegular.Home20,
+                    "Gather" => SymbolRegular.ArrowMoveInward20,
+                    "ToNext" => SymbolRegular.DesktopArrowRight20,
+                    _ => throw new ArgumentOutOfRangeException(nameof(key)),
+                },
+                FontSize = 20, Foreground = AppTheme.Live, Margin = new Thickness(0, 0, IconGap, 0),
+                VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false,
+            };
+            // 底色跟着图标切主题，透明度只作用在底色上。
+            var tile = new Rectangle
+            {
+                Width = IconSize, Height = IconSize, RadiusX = 8, RadiusY = 8,
+                Margin = icon.Margin, Opacity = 0.11, IsHitTestVisible = false,
+            };
+            tile.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding(nameof(icon.Foreground)) { Source = icon });
             var mouseCap = BuildMouseCap(key);
 
             var name = new TextBlock
             {
                 Text = Strings.Get($"Action_{ShortKey(key)}"),
                 FontSize = 14, FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
             };
+            // 描述用 Dim 而不是 Faint：它是这一行的正文（说明这个动作做什么），不是页脚提示。
+            // 这个值必须跟 ApplyTheme 里翻主题时那一遍重刷保持一致——两边原来一支写 Faint、一支写
+            // Dim，于是对比度测试按 Faint 解的那条"动作卡的描述"量的是一块屏幕上根本不出现的颜色。
             var desc = new TextBlock
             {
                 Text = Strings.Get($"Action_{ShortKey(key)}_Desc"),
-                FontSize = 11.5, Foreground = AppTheme.Faint,
+                FontSize = 11.5, Foreground = AppTheme.Dim,
                 Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap,
             };
 
-            // 名字和键位同一行，描述在下一行通栏。上一版是通栏表格：动作名钉在最左、键位钉在最右，
-            // 1140px 宽的窗口里两者隔着约 700px 的空白，读一行要横扫整个窗口。键位属于这个动作，
-            // 就该挨着它的名字。
-            var grid = new Grid();
+            var grid = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetColumn(name, 0); Grid.SetColumn(cap, 1); Grid.SetColumn(mouseCap, 2);
-            Grid.SetRow(desc, 1); Grid.SetColumnSpan(desc, 3);
-            // 键位那两个 Border 必须留在 grid.Children 的直接一层——MainWindowAccessibilityTests
-            // 靠 row.Child 转 Grid、再在它的直接子元素里按 Tag 找键位区。
-            grid.Children.Add(name); grid.Children.Add(cap); grid.Children.Add(mouseCap); grid.Children.Add(desc);
+            Grid.SetRowSpan(tile, 2); Grid.SetRowSpan(icon, 2);
+            Grid.SetColumn(name, 1);
+            Grid.SetRow(desc, 1); Grid.SetColumn(desc, 1); Grid.SetColumnSpan(desc, 3);
+            Grid.SetColumn(mouseCap, 3);
+            grid.Children.Add(tile); grid.Children.Add(icon);
+            grid.Children.Add(name);
+            if (SettingsStore.AllowsHotkey(key))
+            {
+                var cap = BuildCap(key);
+                Grid.SetColumn(cap, 2);
+                grid.Children.Add(cap);
+            }
+            else
+            {
+                // 方向只能用手势表达。让动作名解释原因，避免显示无法录制的键位。
+                var tip = Strings.Get("Hotkey_GestureOnly");
+                var only = new TextBlock
+                {
+                    Text = Strings.Get("Table_GestureOnly"), FontSize = 12, Opacity = .72,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap, ToolTip = tip,
+                };
+                Grid.SetColumn(only, 2);
+                grid.Children.Add(only);
+                name.ToolTip = tip;
+                AutomationProperties.SetHelpText(name, tip);
+            }
+            grid.Children.Add(mouseCap);
+            grid.Children.Add(desc);
 
             var row = new Border
             {
-                Padding = new Thickness(12, 6, 10, 6), CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(1), Child = grid, Margin = new Thickness(0, 0, 7, 5),
+                MinHeight = 55, Padding = new Thickness(12, 6, 12, 6),
+                BorderThickness = new Thickness(0, 0, 0, 1), Child = grid,
             };
             row.MouseEnter += (_, _) => { UpdateRowChrome(row); ShowActionPreview(key); };
             row.MouseLeave += (_, _) => { UpdateRowChrome(row); ShowActionPreview(null); };
@@ -125,47 +161,105 @@ public partial class MainWindow
         ActionList.SizeChanged += OnActionsResized;
     }
 
-    // 卡片常态就有底色和描边——上一版是全透明、只在悬停时才显形，七条动作在页面上是一片没有边界的
-    // 文字流，看不出"一条动作是一个整体、它带着自己的两个键位"。
     private static void UpdateRowChrome(Border row)
     {
         bool lit = row.IsMouseOver || row.IsKeyboardFocusWithin;
-        row.Background = lit ? AppTheme.HoverBrush : AppTheme.Panel;
+        row.Background = lit ? AppTheme.HoverBrush : Brushes.Transparent;
         row.BorderBrush = row.IsKeyboardFocusWithin ? AppTheme.Live : lit ? AppTheme.Edge : AppTheme.Rule;
     }
 
     private void OnActionsResized(object sender, SizeChangedEventArgs e)
     {
-        if (!e.WidthChanged) return;
-        ActionColumns = e.NewSize.Width >= ThreeColumnMinWidth ? 3
-            : e.NewSize.Width >= TwoColumnMinWidth ? 2 : 1;
+        if (e.WidthChanged) ArrangeBindings();
+    }
+
+    // On short screens repeat the header over each group. Measure inside the
+    // scrollbar so adding a scrollbar never shifts the headings off the slots.
+    private void ArrangeBindings()
+    {
+        if (ActionList.ActualWidth <= 0) return;
+        ActionColumns = ActualHeight >= 760 ? 1 : ActionList.ActualWidth >= ThreeColumnMinWidth ? 3
+            : ActionList.ActualWidth >= TwoColumnMinWidth ? 2 : 1;
+        double width = ActionList.ActualWidth / ActionColumns;
+        bool compact = ActualHeight < 590;
+        bool roomy = compact || width >= 650;
+        bool icons = width >= TwoColumnMinWidth / 2 + IconSize + IconGap;
+        var slot = new GridLength(Math.Clamp((width - 288 - (icons ? IconSize + IconGap : 0)) / 2, 116, Math.Clamp(width * .235, 116, 242)));
+        TableHeaders.Children.Clear();
+        TableHeaders.Width = ActionList.ActualWidth;
+        for (int i = 0; i < ActionColumns; i++)
+        {
+            var header = new Grid { Margin = new Thickness(12, 5, 12, 4) };
+            header.ColumnDefinitions.Add(new ColumnDefinition());
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = slot });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = slot });
+            foreach (string label in new[] { "Table_Action", "Table_Keyboard", "Table_Mouse" })
+            {
+                var text = new TextBlock
+                {
+                    Text = Strings.Get(label), FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = header.Children.Count == 0 ? TextAlignment.Left : TextAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Grid.SetColumn(text, header.Children.Count);
+                header.Children.Add(text);
+            }
+            TableHeaders.Children.Add(header);
+        }
+        foreach (var row in ActionList.Items.OfType<Border>())
+        {
+            var grid = (Grid)row.Child;
+            row.MinHeight = compact ? 42 : 55;
+            row.Padding = new Thickness(12, compact ? 3 : 6, 12, compact ? 3 : 6);
+            grid.ColumnDefinitions[2].Width = grid.ColumnDefinitions[3].Width = slot;
+            foreach (UIElement child in grid.Children)
+            {
+                if (Grid.GetColumn(child) == 0) child.Visibility = icons ? Visibility.Visible : Visibility.Collapsed;
+                else if (Grid.GetColumn(child) >= 2) Grid.SetRowSpan(child, roomy ? 2 : 1);
+                else if (Grid.GetRow(child) == 1)
+                {
+                    child.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                    Grid.SetColumnSpan(child, roomy ? 1 : 3);
+                    row.ToolTip = compact ? ((TextBlock)child).Text : null;
+                }
+            }
+        }
     }
 
     private static string ShortKey(string actionKey)
         => actionKey == "FixStraddling" ? "Fix" : actionKey;   // resx 键名映射
 
-    internal Border BuildCap(string actionKey)
+    /// <summary>键位壳。Border 自己不会造 AutomationPeer，读屏 Tab 进来只会听到空白——动作区的
+    /// 键位格和手势格都是自绘的（键帽、虚线占位、鼠标记号全是图形），没有任何可读的名字。换成这
+    /// 个子类只为一件事：让每一格各有一个按钮角色的 peer；视觉、悬停、点击进入录制、三态重画、
+    /// Tab 顺序一律不动。</summary>
+    private sealed class ActionSlot : Border
     {
-        // 绑不了快捷键的那一个（「按方向送屏」，理由见 SettingsStore.AllowsHotkey）：给一格**不可聚焦、
-        // 不可录**的占位，而不是让它长得跟别的空位一样。长成空位就是在邀请用户去录，而录完按下去只会
-        // 得到一张错误卡——那正是这次要修的缺陷。不画虚线圈也是这个意思：虚线圈在这个界面里是"这里
-        // 是空的、可以录"的固定词汇，用在这儿会说反话。
-        if (!SettingsStore.AllowsHotkey(actionKey))
-        {
-            var na = NewCapShell(actionKey, new Thickness(10, 0, 0, 0));
-            na.Focusable = false;
-            na.Cursor = Cursors.Arrow;
-            na.ToolTip = Strings.Get("Hotkey_GestureOnly");
-            na.Child = new TextBlock
-            {
-                Text = "—", FontSize = 11, Foreground = AppTheme.Faint,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(9, 4, 9, 4),
-            };
-            _caps[actionKey] = na;
-            return na;
-        }
-        var cap = NewCapShell(actionKey, new Thickness(10, 0, 0, 0));
+        protected override AutomationPeer OnCreateAutomationPeer() => new ActionSlotAutomationPeer(this);
+    }
+
+    private sealed class ActionSlotAutomationPeer(ActionSlot slot) : FrameworkElementAutomationPeer(slot)
+    {
+        protected override string GetClassNameCore() => nameof(ActionSlot);
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+        protected override bool IsControlElementCore() => true;
+        protected override bool IsContentElementCore() => true;
+    }
+
+    /// <summary>键位格/手势格的读屏名：动作名 + 当前绑定（空 = 未绑定）。键帽和鼠标记号是自绘
+    /// 图形，读屏读不到；不拼上绑定的话，七个动作的键位格在 Tab 序列里会读成同一个动作名。
+    /// HelpText 说这一格能做什么（按下组合键 / 点击录制手势），录制态的提示由
+    /// <see cref="EnterRecordingChrome"/> 换成正在等按键的那句。</summary>
+    private static void SetSlotAutomation(Border slot, string actionKey, string binding, string helpKey)
+    {
+        string bound = string.IsNullOrEmpty(binding) ? Strings.Get("Hotkey_Unbound") : binding;
+        AutomationProperties.SetName(slot, $"{Strings.Get($"Action_{ShortKey(actionKey)}")}: {bound}");
+        AutomationProperties.SetHelpText(slot, Strings.Get(helpKey));
+    }
+
+    private Border BuildCap(string actionKey)
+    {
+        var cap = NewCapShell(actionKey, new Thickness(2, 0, 2, 0));
         cap.PreviewKeyDown += OnHotkeyRecord;
         // 成功录到后焦点留在这格、但不再监听；再点它一下才是“我要重录”，不能靠焦点自动再武装。
         cap.PreviewMouseLeftButtonDown += (_, _) =>
@@ -191,13 +285,17 @@ public partial class MainWindow
         var state = App.HotkeyStates.GetValueOrDefault(actionKey, HotkeyState.Unbound);
         cap.ToolTip = state == HotkeyState.Conflict ? Strings.Get("Hotkey_Conflict") : null;   // §9 不静默失效
         bool hover = cap.IsMouseOver;                  // §hotkey-visibility：悬停只提亮键位区自己的描边/文字
+        // 读屏只看得到 AutomationProperties：键帽是自绘的，没有这些属性，Tab 到这一格只有空白。
+        // 冲突态把 ToolTip 那句话也搬进 HelpText——鼠标用户能悬停读到，读屏用户悬停不了。
+        SetSlotAutomation(cap, actionKey, raw,
+            state == HotkeyState.Conflict ? "Hotkey_Conflict" : "Hotkey_Recording");
 
         if (string.IsNullOrEmpty(raw) || state == HotkeyState.Unbound)
         {
             cap.Child = MakeUnboundPill(hover);
             return;
         }
-        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        var panel = new WrapPanel();
         // §a11y 冲突态之前只靠红色跟正常键帽区分——色觉障碍用户在余光里（不是凑近看 ToolTip 的
         // 时候）分不出"绑好了"和"被占用了"。加一个不掉色也认得出的字形标记，跟 ToolTip/颜色
         // 三条线一起说同一件事，不是单靠颜色这一条。
@@ -221,9 +319,9 @@ public partial class MainWindow
     /// <summary>键位区的空壳：常态全透明，录制态才由 <see cref="EnterRecordingChrome"/> 点亮。
     /// 固定 BorderThickness 是为了聚焦/失焦时外形不跳；Background=Transparent（不是 null）让整块
     /// 区域都能吃到点击和悬停，而不只是键帽/虚线圈那几笔描边。</summary>
-    private static Border NewCapShell(string actionKey, Thickness margin = default) => new()
+    private static ActionSlot NewCapShell(string actionKey, Thickness margin = default) => new()
     {
-        Tag = actionKey, Focusable = true, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 72, Tag = actionKey, Focusable = true, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center,
         Margin = margin, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
         BorderBrush = Brushes.Transparent, Background = Brushes.Transparent,
     };
@@ -232,12 +330,14 @@ public partial class MainWindow
     private static void EnterRecordingChrome(Border cap, string promptKey)
     {
         cap.ToolTip = null;
+        // 视觉换成"正在等按键"的提示，读屏也得跟着换，否则它还在念常态那句用途说明。
+        AutomationProperties.SetHelpText(cap, Strings.Get(promptKey));
         cap.BorderBrush = AppTheme.Live;
         cap.Effect = new DropShadowEffect { Color = AppTheme.LiveColor, BlurRadius = 18, ShadowDepth = 0, Opacity = 0.55 };
         cap.Child = new TextBlock
         {
             // 录制态文案可能是中文（"按下组合键…"），绝不能喂 Bahnschrift/Cascadia——留给默认正文字体继承。
-            Text = Strings.Get(promptKey), FontSize = 11, Foreground = AppTheme.Ink,
+            Text = Strings.Get(promptKey), TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = AppTheme.Ink,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(9, 4, 9, 4),
         };
@@ -250,10 +350,7 @@ public partial class MainWindow
         cap.BorderBrush = Brushes.Transparent;
     }
 
-    /// <summary>空位。<paramref name="content"/> 给 null 就用默认的"未绑定 · 点击录制"文案（键盘那一侧），
-    /// 鼠标那一侧传一个字形进来——但虚线圈两边必须是同一个，它是这个应用里"这里是空的、可以录"的
-    /// 固定词汇，鼠标位换了写法就等于要用户再学一遍。</summary>
-    private static Grid MakeUnboundPill(bool hover, UIElement? content = null)
+    private static Grid MakeUnboundPill(bool hover)
     {
         // Border 不支持虚线边框，用一个带 StrokeDashArray 的 Rectangle 垫底代替。
         var rect = new Rectangle
@@ -261,10 +358,9 @@ public partial class MainWindow
             Stroke = hover ? AppTheme.CapHoverEdgeBrush : AppTheme.Edge, StrokeThickness = 1,
             StrokeDashArray = [2, 2], RadiusX = 4, RadiusY = 4,
         };
-        content ??= new TextBlock
+        var content = new TextBlock
         {
-            // 未绑定文案可能是中文，绝不能喂 Bahnschrift——留给 TextBlock 继承窗口的正文字体。
-            Text = Strings.Get("Hotkey_Unbound"), FontSize = 11, Foreground = hover ? AppTheme.Dim : AppTheme.Faint,
+            Text = "+ " + Strings.Get("Table_Add"), TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = hover ? AppTheme.Live : AppTheme.Dim,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(9, 4, 9, 4),
         };
@@ -272,8 +368,7 @@ public partial class MainWindow
     }
 
     /// <summary>鼠标记号，画出来而不是找一个字体码位：MDL2/emoji 在缺字形的机器上会掉成豆腐块，
-    /// 而这个记号是鼠标手势位唯一的标识，掉了就没了。两个尺寸——动作卡上的小号，设置条那句警告
-    /// 前面的同款，好让那句话跟它说的那个位置对得上。
+    /// 动作行和列表下方的警告都使用这个记号，保证两处的含义一致。
     ///
     /// 三笔缺一不可：圆角外框 + 横向的按键分界 + 上半段的左右分界。第一版只画了外框和一条竖线，
     /// 实测在这个尺寸下读出来是个"0"——一个圆角矩形加一条竖线，本来就既像鼠标也像数字零，只有把
@@ -296,11 +391,9 @@ public partial class MainWindow
         Background = conflict ? AppTheme.ConflictBg : AppTheme.KeycapBg,
         BorderBrush = conflict ? AppTheme.ConflictBorder : hover ? AppTheme.CapHoverKeycapBorder : AppTheme.KeycapBorder,
         BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), MinWidth = 22,
-        Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 0, 3, 0),
+        Padding = new Thickness(4, 4, 4, 4), Margin = new Thickness(0, 0, 3, 0),
         Child = new TextBlock
         {
-            // 键帽词条永远是 Ctrl/Alt/Shift/Win/字母/数字/F 键——HotkeyGesture.ToString() 保证纯 ASCII，
-            // 这里用 Bahnschrift 才不会碰上中文缺字形的问题。
             Text = token, FontFamily = SignFont, FontSize = 11.5,
             Foreground = conflict ? AppTheme.ConflictFg : AppTheme.Ink, HorizontalAlignment = HorizontalAlignment.Center,
         },
@@ -327,7 +420,7 @@ public partial class MainWindow
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
 
         // Tab / Shift+Tab 必须放行；录制时其余按键一律吞掉，已收摊的格子
-        // （_hotkeyRecordingSuppressed）则完全放行，让全局热键和窗口继续收到它。
+        // （_hotkeyRecordingSuppressed）则放行，让全局热键和窗口继续收到它（Delete/Backspace 例外，见下）。
         //
         // 这是一个真实的键盘陷阱（WCAG 2.1.2）：这个处理器挂的是 **PreviewKeyDown**，而 WPF 的 Tab
         // 导航发生在之后的冒泡 KeyDown 上——原来第一句就无条件 e.Handled = true，等于把导航整个吃掉。
@@ -355,7 +448,14 @@ public partial class MainWindow
 
         // 刚成功录到/刚清空的这一格保留了焦点，但已经不在录制。让按键照常往下走（全局热键、
         // 父窗口或别的控件），而不是把用户的快捷键当成第二次录制。点它才会重新武装。
-        if (_hotkeyRecordingSuppressed.Contains(cap)) return;
+        //
+        // Delete / Backspace 是唯一的例外，理由不是手感而是**那句提示**：动作区标题右边写着
+        // 「Delete 清除」，而刚录完、后悔了的那一刻正是最想按它的时候。原先这里连它也挡掉，
+        // 于是按 Delete 毫无反应；再按一个想换的组合同样没反应（这一格在等下一次点击），
+        // 用户只会得出「录进去就撤不回来」，那条不想要的全局热键则继续从所有程序手里抢着组合。
+        // 放行它不破坏上面那条规矩：Delete/Backspace 本来就不可能被录成快捷键（下面的 keyName
+        // 只收 F1–F24 / A–Z / 0–9），所以它不可能是「第二次录制」。
+        if (_hotkeyRecordingSuppressed.Contains(cap) && key is not (Key.Delete or Key.Back)) return;
 
         e.Handled = true;
 
@@ -390,7 +490,11 @@ public partial class MainWindow
         var gesture = HotkeyGesture.TryParse(string.Join("+", parts));
         if (gesture is null) return;                          // 无修饰键等非法组合
 
-        App.Cfg.Hotkeys[actionKey] = gesture.ToString();
+        // 同一个组合只能挂在**一个**动作上：录到这一格，就等于从原来那一格手里收走（见
+        // SettingsStore.AssignHotkey 里"为什么不能让它留成两份"的说明）。直接写字典会让
+        // HotkeyService.Apply 按枚举顺序挑一个赢家，用户刚录的那格显示成"被其他程序占用"，
+        // 按下去跑的却是另一个动作。
+        SettingsStore.AssignHotkey(App.Cfg.Hotkeys, actionKey, gesture.ToString());
         SettingsStore.Save(SettingsStore.DefaultPath, App.Cfg);
         ((App)Application.Current).ReapplyHotkeys();
         // ReapplyHotkeys 返回全部动作的新三态——这次改动可能把另一行从 Registered 撞成 Conflict，
@@ -420,9 +524,6 @@ public partial class MainWindow
 
     private void RefreshAllCaps()
     {
-        // 跳过不可录的那一格：它的内容是 BuildCap 一次性画好的占位，RenderCap 会把它重画成
-        // 普通的"未绑定"空位——那正是这里要避免的样子。
-        foreach (var (key, cap) in _caps)
-            if (SettingsStore.AllowsHotkey(key)) RenderCap(cap, key);
+        foreach (var (key, cap) in _caps) RenderCap(cap, key);
     }
 }

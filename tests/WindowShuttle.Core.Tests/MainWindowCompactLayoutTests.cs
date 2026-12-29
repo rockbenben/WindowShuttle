@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using MainWindow = WindowShuttle.App.MainWindow;
 using Strings = WindowShuttle.App.I18n.Strings;
@@ -8,18 +11,7 @@ using Settings = WindowShuttle.App.Settings;
 
 namespace WindowShuttle.Core.Tests;
 
-/// <summary>矮窗口下"动作区不能被饿死"。
-///
-/// 这条测试来自一次真实的分辨率巡检：把 <c>--shots</c> 从"只改高"扩成真正的宽×高矩阵之后，
-/// 头两张图就露馅——1920×1080@150%（极常见的 15" 笔记本）上五行动作只剩一行，第二行从中间被切断；
-/// 拖到最小尺寸（760×480）时动作区**一行都不剩**，"动作"标题底下直接是设置栏，整个主功能面消失。
-///
-/// 成因是三块区域抢同一份高度，而优先级正好反了：地图带有一条无条件的下限（MapMinHeight=140），
-/// 动作区是 DockPanel 的填充元素、一条下限都没有——于是被压缩到零的永远是用户真正来配置的那一块，
-/// 而只作参照用的地图永远拿得到它那 140。
-///
-/// 断言口径刻意选"至少完整露出一张动作卡"而不是某个像素值：卡片高度会随字号/语言变，但"一张都看不到"
-/// 这件事在任何语言下都是坏的。</summary>
+/// <summary>量实际滚动视口，保证矮窗口也能看到至少两行动作。</summary>
 [Collection(MainWindowWpfCollection.Name)]
 public class MainWindowCompactLayoutTests(WpfTestHost host)
 {
@@ -40,14 +32,7 @@ public class MainWindowCompactLayoutTests(WpfTestHost host)
 
     private double _band;
 
-    /// <summary>每条断言都要逐语言跑一遍，而不是只跑默认那一门。
-    ///
-    /// 这一条是实测补上的：中文下最小尺寸能完整露出一张动作卡，德语下露不出来，而这条测试原来只跑
-    /// 中性资源（＝中文），于是**永远是绿的**。两处随语言变的高度叠在一起：卡片描述在窄窗口下德语要
-    /// 折成两行，而设置栏的复选框在德语下要排四行、中文只排两行——光设置栏就多吃掉约 100 DIP。
-    ///
-    /// 语言取的是三门"最长"的：德语（动作名与描述最长）、俄语和印尼语（设置栏那几个复选框最长，
-    /// 见 MainWindow.xaml 里 StartupTie 旁边那段注释量过的余量）。null = 跟随系统，落到中性资源。</summary>
+    // 长译文可能让说明或手势提示换行，改变动作列表的可用高度。
     public static TheoryData<string?> LongestLanguages()
     {
         var d = new TheoryData<string?>();
@@ -87,6 +72,58 @@ public class MainWindowCompactLayoutTests(WpfTestHost host)
             }
         });
 
+    [Fact]
+    public void Settings_switch_between_sidebar_and_page_and_escape_returns_to_actions()
+    {
+        bool exact = host.Invoke(() =>
+        {
+            global::WindowShuttle.App.App.Cfg = new Settings();
+            var w = new MainWindow { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
+            try
+            {
+                if (!w.ShowAtExactly(MainWindow.DefaultWidthDip, MainWindow.DefaultHeightDip)) return false;
+                Assert.False(w.SettingsBody.IsVisible);
+                var toggle = (IToggleProvider)new ToggleButtonAutomationPeer(w.SettingsToggle);
+                toggle.Toggle();
+                w.UpdateLayout();
+                Assert.True(w.SettingsBody.IsVisible && w.ActionList.IsVisible);
+                var settings = w.SettingsBody.TranslatePoint(new Point(), w);
+                var actions = w.ActionsScroller.TranslatePoint(new Point(), w);
+                Assert.True(actions.X + w.ActionsScroller.ActualWidth <= settings.X
+                    || settings.X + w.SettingsBody.ActualWidth <= actions.X);
+
+                w.Width = MainWindow.MinWidthDip;
+                w.Height = MainWindow.MinHeightDip;
+                w.UpdateLayout();
+                Assert.True(w.SettingsBody.IsVisible);
+                Assert.True(w.LangBox.IsVisible && w.SkipFsBox.IsVisible);
+                Assert.False(w.ActionList.IsVisible || w.LayoutCanvas.IsVisible);
+                Assert.True(w.LangBox.TranslatePoint(new Point(0, w.LangBox.ActualHeight), w).Y <= w.ActualHeight);
+
+                w.Width = MainWindow.DefaultWidthDip;
+                w.UpdateLayout();
+                Assert.True(w.SettingsBody.IsVisible && w.ActionList.IsVisible && w.LayoutCanvas.IsVisible);
+                w.Width = MainWindow.MinWidthDip;
+                w.UpdateLayout();
+                var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(w)!, 0, Key.Escape)
+                    { RoutedEvent = Keyboard.KeyDownEvent };
+                w.SkipFsBox.RaiseEvent(escape);
+                w.UpdateLayout();
+                Assert.True(escape.Handled);
+                Assert.False(w.SettingsBody.IsVisible);
+                Assert.True(w.ActionList.IsVisible && w.LayoutCanvas.IsVisible);
+                Assert.NotEmpty(w.LayoutCanvas.Children.OfType<Border>());
+                w.Width = MainWindow.DefaultWidthDip;
+                w.Height = MainWindow.DefaultHeightDip;
+                w.UpdateLayout();
+                Assert.False(w.SettingsBody.IsVisible);
+                return true;
+            }
+            finally { w.Close(); }
+        });
+        if (!exact) Assert.Skip("The desktop cannot fit the default window.");
+    }
+
     // 用户拖得到的最小尺寸，直接引常量——写死数字的话，改了下限这条测试会继续验一个应用早已
     // 不允许的尺寸，绿着但验的是别的东西（MainWindowBoundsTests 的注释里记着同一个教训）。
     [Theory, MemberData(nameof(LongestLanguages))]
@@ -94,19 +131,7 @@ public class MainWindowCompactLayoutTests(WpfTestHost host)
         => At(lang, MainWindow.MinWidthDip, MainWindow.MinHeightDip, (viewport, card) => Assert.True(viewport >= 2 * card,
             $"[{lang ?? "系统"}] 动作区可视高度只有 {viewport:0}，装不下两张各 {card:0} 高的动作卡（地图带 {_band:0}）"));
 
-    /// <summary>动作名在任何宽度下都不许被裁成省略号。
-    ///
-    /// 名字那个 TextBlock 带 <c>TextTrimming.CharacterEllipsis</c>，所以卡片一窄它就无声地截断——
-    /// 界面看着仍然整齐，只是「Поменять экраны местами」变成了「Поменять экраны мест…」。
-    ///
-    /// 这条守的是**分列门槛**，而不是某个像素值：切一列会让每张卡变窄，门槛定低了就会出现
-    /// "把窗口拉宽反而看到名字被截断"。实测扫过来的边界是卡宽约 420（384 截断、426 完整），
-    /// 门槛因此解成 列数×420＋列间距。取的宽度是每一档**刚成立**的那一点——最窄的两列和最窄的
-    /// 三列，也就是最容易截断的两处。
-    ///
-    /// 语言取俄语：最长的两条动作名都在它这儿（另见 LongestLanguages 的说明）。</summary>
-    /// <remarks>宽度**由门槛常量算出**，不写死：写死的话，谁把门槛调低，探针仍然停在安全宽度上，
-    /// 这条测试就永远绿——第一版正是这么写的，把门槛改回旧值 760/1160 之后它照样通过。</remarks>
+    /// <summary>用分组门槛算出每组最窄的宽度，验证实测最长的俄语动作名能完整放进一行。</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -126,7 +151,7 @@ public class MainWindowCompactLayoutTests(WpfTestHost host)
             global::WindowShuttle.App.App.Cfg = new Settings();
             Strings.ApplyCulture("ru");
             var w = new MainWindow { Opacity = 0, ShowInTaskbar = false };
-            w.ShowAtExactly(target + 60, 900);
+            w.ShowAtExactly(target + 60, 632);
             try
             {
                 // 窗口宽和动作区宽之间那点差额（边距 + 滚动条）**实测**，不写死。第一版写死 48，

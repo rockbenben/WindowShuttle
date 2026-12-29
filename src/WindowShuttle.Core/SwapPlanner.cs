@@ -34,23 +34,29 @@ public static class SwapPlanner
         _ => throw new ArgumentOutOfRangeException(nameof(req), req.Action, "not a planning action"),
     };
 
+    // A display can disappear while the CLI waits for the resident instance. Never substitute
+    // a different destination for an explicit --to, even if validation previously succeeded.
+    private static MonitorInfo? RequestedMonitor(PlanRequest req)
+        => req.TargetPosition is int position
+            ? AtPosition(req.Monitors, position) ?? throw new ArgumentOutOfRangeException(
+                nameof(req.TargetPosition), position, "The requested monitor is no longer available.")
+            : null;
+
     private static MovePlan PlanSwap(PlanRequest req)
     {
         var ms = req.Monitors;
+        var requested = RequestedMonitor(req);
         if (ms.Count < 2) return MovePlan.NoOpPlan(NoOpReason.OnlyOneMonitor);
 
         var src = SourceMonitor(req);
-        bool named = req.TargetPosition is not null;             // 用户点名了目标屏（`swap --to n`）
-        var dst = req.TargetPosition is int t
-            ? AtPosition(ms, t) ?? ms.First(m => m.IsPrimary)
-            : ms.First(m => m.IsPrimary);
+        var dst = requested ?? ms.First(m => m.IsPrimary);
         if (src.Index == dst.Index)
         {
             // 点名了目标却已经站在上面：这就是无事可做，不能替他换一个对象。
             // 原来这里不分来路一律退到"跟上次换过的那块换回来"——于是 `swap --to 3` 在第 3 块屏上
             // 执行时，换的是第 1 块，用户点了名却搬了别的屏，还报成功。没点名（默认换主屏）时那条
             // 回退才成立：那时"目标"本来就是隐含的，换回上次那块正是同键两按的撤销手感（§2.2）。
-            if (named) return MovePlan.NoOpPlan(NoOpReason.AlreadyOnTarget);
+            if (requested is not null) return MovePlan.NoOpPlan(NoOpReason.AlreadyOnTarget);
             dst = (req.LastSwapPartner is int p ? ms.FirstOrDefault(m => m.Index == p && m.Index != src.Index) : null)
                   ?? NextMonitor(src, ms);
         }
@@ -116,14 +122,13 @@ public static class SwapPlanner
     private static MovePlan PlanToNext(PlanRequest req)
     {
         var ms = req.Monitors;
+        var requested = RequestedMonitor(req);
         if (ms.Count < 2) return MovePlan.NoOpPlan(NoOpReason.OnlyOneMonitor);
         var (movable, fs, hung) = SelectMovable(req);
         var (hit, why) = Subject(req, movable);
         if (hit is null) return new MovePlan([], fs, hung, null, why);
         var from = ms.First(m => m.Index == OwnerIndex(hit, ms));
-        var dst = req.TargetPosition is int t
-            ? AtPosition(ms, t) ?? NextMonitor(from, ms)      // App 层已校验 --to；兜底照循环走
-            : NextMonitor(from, ms);
+        var dst = requested ?? NextMonitor(from, ms);
         if (dst.Index == from.Index)
             return new MovePlan([], fs, hung, null, NoOpReason.AlreadyOnTarget);
         return new MovePlan([Map(hit, from, dst)], fs, hung, null, null, RaiseMoved: true);

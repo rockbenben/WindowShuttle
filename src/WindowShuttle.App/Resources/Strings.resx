@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>快捷键被其他程序占用</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>未绑定</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>方向只有划得出来，快捷键带不了方向</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>按下组合键，Esc 取消</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>按下组合键（字母、数字或 F1–F24），Esc 取消</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>点击录制鼠标手势</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>按住 Ctrl / Alt / Shift 点击，Esc 取消</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>显示器布局</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>动作</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>快捷键与手势</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>刷新</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>把地图里的窗口条目拖到另一块屏，即可搬运</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>按桌面物理像素坐标绘制屏幕大小和位置</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>点击键位区录制快捷键或鼠标手势，Delete 清除</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>屏幕按桌面上的相对位置排列，卡片宽度随窗口数量调整</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>点击键位录制，Delete 清除</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>鼠标</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>按 Enter 把该窗口带到前台</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>刚才有一步操作出了错。程序还在照常运行；详情已写进 crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>自启设置失败：{0}。详细信息见 %APPDATA%\WindowShuttle\crash.log。</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>修复自启</value></data>
+  <data name="Settings_Windows"><value>窗口行为</value></data>
+  <data name="Settings_StartupAndTray"><value>启动与托盘</value></data>
+  <data name="Map_Search"><value>搜索窗口</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F 搜索窗口，Enter 聚焦首个匹配项，Esc 清空</value></data>
+  <data name="Map_DropHere"><value>拖到这里</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>把鼠标移到窗口上，按住 {0}，向目标屏幕轻划后松开。</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>鼠标右键</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>鼠标中键</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>屏幕 {0}，{1} 个窗口。点击查看窗口列表</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>点击屏幕查看窗口</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>返回概览</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>动作</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>键盘快捷键</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>鼠标手势</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>仅限手势</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>为「按方向送屏」添加鼠标手势，即可直接移动窗口。</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>添加</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>{0} 个窗口</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>还有 {0} 个应用</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>查看全部</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>未知应用</value></data>
 </root>

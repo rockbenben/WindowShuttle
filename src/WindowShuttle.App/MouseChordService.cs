@@ -6,8 +6,8 @@ namespace WindowShuttle.App;
 
 /// <summary>
 /// 鼠标 chord：任意修饰键组合 + 右/中/侧键 1/2，每个动作各绑各的（Settings.MouseChords，见
-/// SettingsStore），全部默认空。RegisterHotKey 绑不了鼠标按钮，只能上全局低级钩子 WH_MOUSE_LL——跟
-/// HotkeyService 同构（IDisposable + Apply(Settings) + 事件），但没有它的三态返回：钩子没有
+/// SettingsStore）。出厂只绑四格，其余为空。RegisterHotKey 绑不了鼠标按钮，只能上全局低级钩子
+/// WH_MOUSE_LL——跟 HotkeyService 同构（IDisposable + Apply(Settings) + 事件），但没有它的三态返回：钩子没有
 /// "注册期冲突"这个概念，SetWindowsHookEx 要么成功要么失败，不存在"这个组合被占了"的信号
 /// （见 docs/design-notes.md 里"Mouse gestures have no conflict signal"与"The hook thread and
 /// its 300 ms budget"两节）。

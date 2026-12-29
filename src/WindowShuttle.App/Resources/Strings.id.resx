@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Pintasan ini dipakai program lain</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Belum diatur</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Arah hanya bisa disapu — pintasan tidak bisa membawanya</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Tekan kombinasi tombol — Esc membatalkan</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Tekan kombinasi tombol (huruf, angka, atau F1–F24) — Esc membatalkan</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Klik untuk merekam gestur mouse</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Tahan Ctrl, Alt atau Shift lalu klik — Esc membatalkan</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Tata letak monitor</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Aksi</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Pintasan dan gestur</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Segarkan</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Seret entri jendela di peta ke monitor lain untuk memindahkannya</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Ukuran dan posisi dalam koordinat piksel desktop</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Klik kolom tombol untuk merekam pintasan atau gestur mouse; Delete menghapusnya</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Posisi layar mengikuti tata letak desktop. Lebar kartu menyesuaikan jumlah jendela.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Klik kolom untuk merekam, Delete untuk menghapus</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Kursor</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Tekan Enter untuk membawa jendela ini ke depan</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Terjadi kesalahan pada langkah terakhir. Aplikasi tetap berjalan; detailnya ditulis ke crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Tidak dapat mengubah pengaturan mulai otomatis: {0}. Rincian: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Perbaiki startup</value></data>
+  <data name="Settings_Windows"><value>Perilaku jendela</value></data>
+  <data name="Settings_StartupAndTray"><value>Startup dan baki sistem</value></data>
+  <data name="Map_Search"><value>Cari jendela</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F untuk mencari, Enter untuk fokus ke hasil pertama, Esc untuk menghapus</value></data>
+  <data name="Map_DropHere"><value>Lepaskan di sini</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Arahkan kursor ke jendela, tahan {0}, gerakkan mouse dengan cepat ke arah layar tujuan, lalu lepaskan.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Tombol kanan mouse</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Tombol tengah mouse</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Layar {0}, {1} jendela. Klik untuk melihat daftar</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Klik layar untuk melihat jendela</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>Kembali ke ringkasan</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Tindakan</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Pintasan papan ketik</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Gestur mouse</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Hanya gestur</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Tambahkan gestur mouse ke “Kirim menurut arah” untuk memindahkan jendela secara langsung.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Tambah</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Jendela {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>{0} aplikasi lainnya</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Lihat semua</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>Aplikasi tidak dikenal</value></data>
 </root>

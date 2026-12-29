@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Эта комбинация занята другой программой</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Не назначено</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Направление можно только провести — сочетание клавиш его не несёт</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Нажмите сочетание клавиш — Esc отменяет</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Нажмите сочетание клавиш (буква, цифра или F1–F24) — Esc отменяет</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Нажмите, чтобы записать жест мыши</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Удерживая Ctrl, Alt или Shift, щёлкните — Esc отменяет</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Расположение мониторов</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Действия</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Сочетания клавиш и жесты</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Обновить</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Перетащите карточку окна на карте на другой монитор, чтобы перенести её</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Размеры и положение в пикселях рабочего стола</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Щёлкните по ячейке, чтобы записать сочетание клавиш или жест мыши; Delete очищает</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Расположение экранов повторяет рабочий стол. Ширина карточек зависит от числа окон.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Нажмите на поле для записи, Delete для очистки</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Курсор</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Нажмите Enter, чтобы вывести это окно на передний план</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>При последнем шаге произошла ошибка. Приложение продолжает работать; подробности записаны в crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Не удалось изменить автозапуск: {0}. Подробности: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Восстановить автозапуск</value></data>
+  <data name="Settings_Windows"><value>Поведение окон</value></data>
+  <data name="Settings_StartupAndTray"><value>Запуск и системный трей</value></data>
+  <data name="Map_Search"><value>Найти окно</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F для поиска, Enter для перехода к первому результату, Esc для очистки</value></data>
+  <data name="Map_DropHere"><value>Отпустите здесь</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Наведите курсор на окно, зажмите {0}, резко сдвиньте мышь в сторону нужного экрана и отпустите.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Правая кнопка мыши</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Средняя кнопка мыши</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Экран {0} · Открыто окон: {1}. Нажмите для просмотра списка</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Нажмите на экран, чтобы увидеть окна</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>К обзору</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Действие</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Сочетание клавиш</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Жест мыши</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Только жесты</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Назначьте жест мыши для «Отправить по направлению», чтобы перемещать окна напрямую.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Окон {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>Ещё приложений: {0}</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Показать все</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>Неизвестное приложение</value></data>
 </root>

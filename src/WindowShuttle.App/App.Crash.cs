@@ -36,7 +36,7 @@ public partial class App
             // 只有驻留起来之后才救。少了这道判断，"救"在启动期是最坏的结果：WPF 从 dispatcher
             // 里调 OnStartup，逃出去的异常也会走到这里，而 ShutdownMode 是 OnExplicitShutdown——
             // Handled=true 之后既没人 Shutdown、也没有窗口和托盘图标，进程就那样永远挂着。
-            // 走 CLI 的调用方（脚本里一句 WindowShuttle.exe swap）会跟着一起卡死，而它本来
+            // 走 CLI 的调用方（脚本里一句 WindowShuttle.exe identify）会跟着一起卡死，而它本来
             // 只是拿一个非零退出码。启动没走完就让它照常终止：日志已经写下了。
             if (!_resident) return;
             // 救回来：一次动作失败不该让托盘图标凭空消失。通知走应用自己那张卡，不弹系统消息框——

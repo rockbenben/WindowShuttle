@@ -1,49 +1,58 @@
 # WindowShuttle
 
-> Move windows between monitors without dragging — one at a time, or a whole screen at once
+<em>Move windows between monitors without dragging — one at a time, or a whole screen at once</em>
 
 [⬇ Download for Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
-**English** · [简体中文](README.zh.md) · [繁體中文](docs/i18n/README.zh-Hant.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Nederlands](docs/i18n/README.nl.md) · [Português](docs/i18n/README.pt.md) · [Русский](docs/i18n/README.ru.md) · [Türkçe](docs/i18n/README.tr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [ไทย](docs/i18n/README.th.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [हिन्दी](docs/i18n/README.hi.md) · [العربية](docs/i18n/README.ar.md)
+Choose from the assets available for your release; earlier releases may only provide x64 ZIPs.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
 
-![A map of the connected monitors drawn at their desk-relative sizes and positions, each card listing its windows as chips; the primary screen is badged and the screen holding the cursor is highlighted](docs/images/main-en.png)
+<details>
+<summary>Languages</summary>
+
+**English** · [简体中文](README.zh.md) · [繁體中文](docs/i18n/README.zh-Hant.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Italiano](docs/i18n/README.it.md) · [Nederlands](docs/i18n/README.nl.md) · [Português](docs/i18n/README.pt.md) · [Русский](docs/i18n/README.ru.md) · [Türkçe](docs/i18n/README.tr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [ไทย](docs/i18n/README.th.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [हिन्दी](docs/i18n/README.hi.md) · [العربية](docs/i18n/README.ar.md)
+
+</details>
+
+![A map of the connected monitors in desktop order, each card listing its windows as chips; the primary screen is badged and the screen holding the cursor is highlighted](docs/images/main-en.png)
 
 **Getting a window onto another monitor should not be a drag across the desk.** Hold `Ctrl` and the right button, flick toward the screen you want, and the window under your cursor is already there. Need the whole screen instead? One hotkey trades every window between the screen you're on and the primary. WindowShuttle lives in the tray and works out of the box.
 
 - **Flick, don't aim.** `Ctrl` + right button, throw the pointer at a screen, let go. You were already pointing at it, so there is no screen number to translate first. Misflicked? `Ctrl` + middle-click puts it back.
-- **One window or the whole screen, same tool.** Seven actions on one scale: send this one somewhere, trade two screens outright, or gather everything home after a monitor comes off. All of them from the keyboard, the mouse, the tray menu or the CLI.
+- **Move a window directly.** The hint below the monitor map shows your current gesture for **Send by direction**. Choose **+ Add** in the gesture column to set one if the slot is empty.
+- **Set a shortcut.** Click the shortcut cell beside an action and press a key combination. Press **Delete** to clear it. Try the shortcut with the window you want to move in focus. **Send by direction** uses a mouse gesture only.
 - **Geometry is recomputed, not copied.** Mixed DPI is the main case, not an edge case: sizes are rescaled for the destination, maximized stays maximized, minimized restores on the new screen, and a snapped window keeps its half or its quarter.
-- **The map is the control surface.** The panel at the top draws your monitors at the size and position they actually have on your desk — drag a window from one card to another and it moves. The map redraws after every move, so it always shows where the windows are now; hover a truncated chip to read its full title. The destination card highlights while you drag.
-- **Nothing to commit to.** One portable exe, no installer, no account. It stays offline unless you ask it to check for updates — you can run a check once or enable checks at launch. Windows only.
+- **Find an app.** Each screen groups its windows by app and shows the local app icon when available. The overview fits up to six apps per screen without scrolling and counts any remaining apps. Select a screen to see all its windows.
+- **Find a window.** Press **Ctrl+F** to search full titles across all screens. **Esc** clears the search. With an empty search, **Esc** returns to the overview.
+- **Move a window on the map.** Drag the grip or title to another screen and release when **Drop here** appears. Screens with no matches remain available. The map refreshes after a move.
+- **Use the keyboard.** In the search box, press **Enter** to focus the first match, then **Enter** again to bring the window forward. Hover over a shortened title to read it in full. Screen readers announce the full title.
+- **Portable or installed.** Run a single executable from a ZIP or use the x64 installer. WindowShuttle works offline unless you ask it to check for updates.
+
+## Download
+
+**[⬇ Get the latest release](https://github.com/rockbenben/WindowShuttle/releases/latest)**
+
+- **`WindowShuttle-<version>-setup.exe`** installs for the current user on x64, includes .NET, and adds a Start menu shortcut. Run a newer installer to upgrade in place.
+- **`WindowShuttle-<version>-win-{x64,arm64}.zip`** includes the runtime. Unzip the package matching your Windows architecture and run `WindowShuttle.exe`.
+- **`WindowShuttle-<version>-win-{x64,arm64}-needs-dotnet10.zip`** is the smaller portable download. Install the matching [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) first.
+
+Replace the executable to upgrade a portable copy. If Windows SmartScreen flags an unsigned download, choose **More info → Run anyway** after verifying the download against `SHA256SUMS.txt`.
+
+**When something goes wrong.** If an action ever dies mid-step, the app recovers, keeps running, and says so on a card — the details are appended to `%APPDATA%\WindowShuttle\crash.log`. The same log catches side failures (a notification or map refresh that failed) without reversing a move that already completed. The file only exists if something actually went wrong; an empty search there is itself the answer.
+
+**Removing it.** Open Windows Settings as the installing user and confirm uninstall. Cancelling leaves startup as it was. Removing elevated startup for this copy may prompt for same-account UAC consent. If the executable is missing, uninstall can still finish. Check Windows Startup Apps and Task Scheduler for entries pointing to the old path. For a portable copy, turn off *Start with Windows* before deleting the executable. Uninstall keeps your settings in `%APPDATA%\WindowShuttle`.
 
 ## Does it fit your setup
 
 | Area | Support |
 |---|---|
-| **Windows** | 10 or 11 |
-| **Architecture** | x64. Only x64 builds are published — there is no native ARM64 one |
-| **.NET** | Not needed for the standalone build; the smaller one wants the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **Windows** | Windows 10 or 11 on x64, Windows 11 on ARM64 |
+| **Architecture** | x64 and native ARM64 ZIPs. The installer is x64. |
+| **.NET** | The installer and standalone ZIPs include .NET. Smaller ZIPs require the matching [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). |
 | **Monitors** | Two or more. The screen-to-screen actions need at least two; on a single screen they answer *Only one screen* (or *nothing to do*) and move nothing |
 | **Mixed DPI / resolutions** | Supported, and the point of the thing: geometry is rescaled for the target screen instead of copied pixel-for-pixel |
 | **Admin-owned windows** | Need WindowShuttle itself to run elevated — see [Known limitations](#known-limitations) |
-
-## Download
-
-**[⬇ Get the latest release](https://github.com/rockbenben/WindowShuttle/releases/latest)** — Windows x64.
-
-- **`WindowShuttle-<version>-win-x64.zip`** — standalone; nothing else required. Unzip and run. Take this if you're unsure.
-- **`WindowShuttle-<version>-win-x64-needs-dotnet10.zip`** — the same app without the bundled runtime; requires the [.NET 10 desktop runtime](https://dotnet.microsoft.com/download/dotnet/10.0) already installed on the machine. Much the smaller download; the release page prints both sizes.
-- **`WindowShuttle.exe`** — that same build as the zip above, with no zip around it: click, run, or drop it over your existing copy to update. Windows offers the runtime download if it is missing.
-
-All three unpack to (or already are) the same single-file `WindowShuttle.exe` — no installer, no account. The only difference is startup cost: the standalone exe unpacks itself to a temp folder on every launch, which makes it slower to start than the runtime-installed build — most visibly on a one-shot CLI call like `list`. That gap doesn't touch the resident tray app or hotkey response — it's paid once at launch either way, not on every swap.
-
-The exe isn't code-signed, so Windows SmartScreen warns on first run: click **More info → Run anyway**.
-
-**When something goes wrong.** If an action ever dies mid-step, the app recovers, keeps running, and says so on a card — the details are appended to `%APPDATA%\WindowShuttle\crash.log`. The same log catches side failures (a notification or map refresh that failed) without reversing a move that already completed. The file only exists if something actually went wrong; an empty search there is itself the answer.
-
-**Removing it.** There is no installer, so there is nothing to uninstall — with one exception: if you ever ticked *As administrator*, WindowShuttle registered a **scheduled task**, and deleting the exe would leave that task behind, pointing every logon at a file that no longer exists. Untick *Start with Windows* first — that clears both the task and the registry entry — then delete the exe. Settings live in `%APPDATA%\WindowShuttle` and can go with it.
 
 ## The seven actions
 
@@ -61,13 +70,13 @@ Below, "the window" means **whatever your hand is on**: a mouse gesture acts on 
 | Gather all | *(unbound)* | *(unbound)* | Gather secondary-screen and fully off-screen windows back to the primary; the automatic rescue below is also available |
 | Undo | `Ctrl+Alt+2` | `Ctrl` + middle-click | Restore the positions from before the last move |
 
-There is also one tool that moves nothing: **Identify screens**, the button next to *Refresh* above the map. Press it and each screen flashes its own number in the middle — that's how you check that the arrangement Windows believes in matches the one on your desk. It takes no shortcut or gesture slot (it isn't a window-moving action); the tray menu and the `identify` command trigger it too.
+Use **Identify screens** to flash each screen's number and compare it with the map. You can also use the tray menu or the `identify` command.
 
-**Why only two hotkeys are bound out of the box, on purpose:** a global hotkey takes that combination away from *every* application on the desktop, so WindowShuttle claims as little as it can get away with — `Swap` and `Undo`, because being unable to undo a bad move is the worst first impression a window-moving tool can make. The rest are yours to bind. Every action's shortcut slot shows one of three states: bound (normal), unbound (gray placeholder text, not an error), or conflict (red border + tooltip, when another program already holds that combination). *Send by direction* is the exception — it carries no shortcut at all, so its slot shows a dash and refuses to record. To release a bound hotkey, click its key slot and press **Delete** or **Backspace** — it clears back to unbound, saved immediately, no editing `settings.json` by hand required. After a successful capture the slot keeps keyboard focus (so Tab keeps its place) but stops listening; click it again to record another combination. *Why `Ctrl+Alt+<letter>` is avoided by default: [docs/design-notes.md](docs/design-notes.md).*
+**Why only two hotkeys are bound out of the box, on purpose:** a global hotkey takes that combination away from *every* application on the desktop, so WindowShuttle claims as little as it can get away with — `Swap` and `Undo`, because being unable to undo a bad move is the worst first impression a window-moving tool can make. The rest are yours to bind. Each keyboard slot shows one of three states: bound (normal), unbound (shown as **+ Add**), or conflict (red border + tooltip, when another program already holds that combination). *Send by direction* has only a gesture slot. Hover over its name to see why. Recording a hotkey another action already holds moves it to the new action, the same rule gestures follow. A recorded shortcut is a modifier plus a letter, digit or F1–F24. To release a bound hotkey, click its key slot and press **Delete** or **Backspace** — it clears back to unbound, saved immediately, no editing `settings.json` by hand required. After a successful capture the slot keeps keyboard focus (so Tab keeps its place) but stops listening for a new combination; **Delete** or **Backspace** still clears it right away, and clicking the slot again re-arms it. Screen readers announce the action and current binding for shortcut and gesture slots, and expose the conflict message as help text. *Why `Ctrl+Alt+<letter>` is avoided by default: [docs/design-notes.md](docs/design-notes.md).*
 
 ### Mouse gestures
 
-Your hand is already on the mouse, so four gestures ship bound. Every action has a gesture slot next to its shortcut slot in the main window — click it and perform the gesture to record, `Delete` to clear.
+Four mouse gestures ship bound. Click the gesture slot next to an action and perform the gesture to record it, or press `Delete` to clear it. Recording a gesture already used by another action moves it to the new action. When loading an older configuration, WindowShuttle keeps your saved bindings and supplies available defaults only for actions missing from the file.
 
 | Modifier | Right button — this one window | Middle button — a pile of windows |
 |---|---|---|
@@ -89,7 +98,7 @@ Two clues instead of four facts. **The button says how much**: right sits under 
 
 **Hold `Ctrl` and the right button, flick toward the screen you want, let go.** The window under the cursor goes there. No need to work out which number that screen is — you're already pointing at it. Misflicked? `Ctrl` + middle-click puts it back, without your hand leaving the mouse.
 
-- **How far counts as a flick**: 40 pixels. Anything shorter isn't a direction — the card tells you to flick somewhere, and the click is replayed as-is.
+- **How far counts as a flick**: 40 pixels. Anything shorter isn't a direction and moves nothing: a modified gesture shows the card that tells you to flick somewhere (once per session), while a bare-button binding replays that click as-is.
 - **Direction is the angle of the whole stroke, split at 45°, diagonals counting as horizontal.** It takes the farthest the stroke ever reached on each axis: within 45° of horizontal counts as left/right, steeper counts as up/down — an exact diagonal goes to left/right, the overwhelmingly common direction on a row of monitors. The whole stroke is measured, not the release point: a fast lateral flick always carries a downward tail, and judging by where you let go misreads a crisp sideways flick as vertical (caught in real use). Swinging out and back still counts — the distance you reached sideways doesn't vanish because you came back.
 - **Flicking across a screen edge is fine**: what moves is always the window you were pointing at **when you pressed**, no matter which screen you release on — flicking toward the screen on the right naturally ends up on it.
 - **The edges wrap around**: flick right on the rightmost screen and the window cycles to the leftmost one — the same convention as *Send to next monitor* wrapping at the end. It only wraps along the same axis: flick up on a row of monitors and there genuinely is no screen that way, so it still says so.
@@ -98,7 +107,7 @@ Two clues instead of four facts. **The button says how much**: right sits under 
 
 **Why not the bare right button.** That is the usual shape for gesture software, and it does work here — verified by watching the messages a real Win32 window receives, not by counting menus. It isn't the default because the stakes are lopsided: what you save is one modifier key, what you bet is the system-wide context menu — and if the replay ever fails on a machine we can't test, the victim is every right-click you own. The capability is still there for anyone who wants it: record that slot as a bare right button (it is allowed for this action only). *The measurement write-up: [design notes](docs/design-notes.md).*
 
-**The four that ship do take combinations away from other programs** — `Ctrl` + middle-click is a browser's background tab, `Alt` + right-click is AltSnap — and that is a deliberate trade, not an accident: a bound gesture is intercepted before any application sees it, WindowShuttle always wins the combination it recorded. If you would rather give one back, click that slot and press **Delete**; it is one keystroke. And unlike a hotkey, whose registration fails visibly (the red state), a mouse gesture gets no conflict signal from Windows at all, so a silent collision is possible — the app says so once, in the settings strip at the bottom of the window, right after the mouse-glyph mark that identifies every gesture slot. *Mechanism detail: [design notes](docs/design-notes.md).*
+**Gestures can conflict with other programs.** Browsers use `Ctrl` + middle-click to open a background tab, and AltSnap uses `Alt` + right-click to resize windows. WindowShuttle intercepts bound gestures first. Failed hotkey registrations appear in red, but Windows gives no warning about gesture conflicts. A reminder appears beside the mouse icon below the action list. To return a gesture to other programs, click its slot and press **Delete**. See the [design notes](docs/design-notes.md).
 
 Left alone on purpose: **bare buttons — none are used out of the box** (see the section above); and the side buttons, which many mice do not have, so they stay out of the defaults and are yours to record. **Treat the Windows key as unavailable** — Windows reclaims that key before the click reaches any application, so a press with no readable modifier is dropped and no binding is stored; the one exception is *Send by direction*, whose slot takes a bare button by design. That is why the recording prompt names only `Ctrl` / `Alt` / `Shift`. The app does **not** pop a card explaining this — what needed saying is in the prompt, before you act. *How it was measured: [design notes](docs/design-notes.md).*
 
@@ -106,7 +115,7 @@ Left alone on purpose: **bare buttons — none are used out of the box** (see th
 
 ## Settings
 
-The bar along the bottom of the main window, plus the Updates menu in the title bar. Use **Settings** to expand or collapse the bottom bar. At the minimum window height it starts collapsed so two action cards fit. Defaults in brackets:
+Settings start closed. Select **Settings** at the top right to open the sidebar. In narrow windows, settings fill the workspace. Press **Esc** to return. Update options are in the **Updates** menu in the title bar. Defaults are in brackets.
 
 - **Skip fullscreen apps** *(on)* — a window that exactly fills a monitor with no title bar or thick border is left alone. This applies to every action.
 - **Rescue off-screen windows when a monitor disconnects** *(**off**)* — turn it on and, about two seconds after you unplug a display, any window left completely outside every remaining screen is pulled back to the primary.
@@ -115,14 +124,14 @@ The bar along the bottom of the main window, plus the Updates menu in the title 
 
   It only touches windows with zero overlap with any monitor, so anything you can still see stays put, and it deliberately does **not** take the undo slot: undo still steps back the last move *you* made.
 - **Keep running in the tray when closed** *(on)* — the close button hides the window instead of exiting. Turn it off and closing the window quits.
-- **Check for updates at startup** *(off, under Updates in the title bar)* — the only thing in this program that ever goes online. Tick it and each launch asks GitHub once whether a newer release exists; if there is one, the standalone zip is downloaded, its SHA-256 is checked against the one published next to it, and the card says where the new program landed. It does **not** replace the running copy — Windows locks the exe that is executing, and overwriting it leaves a half-installed program behind. Choose *Updates → Check now* for a one-time check, even when startup checks are off. Each check downloads and verifies the archive again; interrupted extraction never produces a ready update.
-- **Start with Windows** *(**on**)* — a tray-resident tool that doesn't start with the machine loses half its point. The plain tier is a `HKCU\...\Run` entry passing `--tray`, so the boot launch goes straight to the tray without putting a window in your face; launching the exe yourself opens the main window.
-- **As administrator** *(off; under Start with Windows)* — swaps the registry entry for a **Run-with-highest-privileges scheduled task**: one UAC prompt when you tick it, then each logon starts silently elevated. Both portable single-file packages support this, including paths with spaces or Chinese characters; Program Files is not required. A protected folder is recommended because replacing a writable exe changes what the elevated task runs. Failed operations report the actual reason and log location.
+- **Check for updates at startup** *(off, under Updates in the title bar)* — the only thing in this program that ever goes online. Tick it and each launch asks GitHub once whether a newer release exists; if there is one, the standalone zip is downloaded, its SHA-256 is checked against the one published next to it, and the card says where the new program landed (`%LOCALAPPDATA%\WindowShuttle\Updates\<arch>\<version>`) and opens that folder when clicked. It does **not** replace the running copy — Windows locks the exe that is executing, and overwriting it leaves a half-installed program behind. Choose *Updates → Check now* for a one-time check, even when startup checks are off. Each check downloads and verifies the archive again; interrupted extraction never produces a ready update.
+- **Start with Windows** (opt-in) uses a current-user Run entry in installed copies and a Startup folder shortcut in portable copies. Login starts the app in the tray. Use Repair startup after moving the executable.
+- **As administrator** *(off; under Start with Windows)* — replaces the Run entry or Startup shortcut with a **Run-with-highest-privileges scheduled task**: one UAC prompt when you tick it, then each logon starts silently elevated. Both portable single-file packages support this, including paths with spaces or Chinese characters; Program Files is not required. A protected folder is recommended because replacing a writable exe changes what the elevated task runs. Failed operations report the actual reason and log location.
   When Windows confirms the scheduled task is absent, you can enable ordinary startup or leave startup off.
 
   This is the only complete fix for the two elevated-window limitations (their windows can't be moved, and gestures go dead while one holds the foreground — which in daily use looks like "my flick suddenly turned into a right-drag/copy"). Every bypass we measured, including handing the move to Windows' own `Win+Shift` keys, dies on UIPI. Elevation removes both walls together.
 
-  **The first launch does not ask for this** — it only turns on plain autostart. Elevation buys exactly those two things, and if you never hit them you never need it; the app speaks up when you do — the toast shown when a move is refused and the one shown when gestures go dead both offer to restart elevated, and *Restart as administrator* sits in the tray menu. Tick the box to make it permanent; unticking deletes the task (one more UAC). While resident elevated, the CLI from a non-elevated terminal keeps working (the message filter allows it).
+  **The first launch does not ask for this** — startup is opt-in in settings. Elevation buys exactly those two things, and if you never hit them you never need it; the app speaks up when you do — the toast shown when a move is refused and the one shown when gestures go dead both offer to restart elevated, and *Restart as administrator* sits in the tray menu. Tick the box to make it permanent; unticking deletes the task (one more UAC). While resident elevated, the CLI from a non-elevated terminal keeps working (the message filter allows it).
 
 ## CLI
 
@@ -130,7 +139,7 @@ The bar along the bottom of the main window, plus the Updates menu in the title 
 
 | Command | Effect |
 |---|---|
-| `swap [--to <n>]` | Swap screens (optionally targeting monitor `<n>` instead of the primary; if the current window is already on screen `<n>` it reports "already on the target screen" and exits `1`) |
+| `swap [--to <n>]` | Swap screens (optionally targeting monitor `<n>` instead of the primary; if the current window is already on screen `<n>` it prints `nothing to do: AlreadyOnTarget` and exits `1`) |
 | `swap-top` | Swap front windows |
 | `to-primary` | Send to primary |
 | `to-next [--to <n>]` | Send to the monitor on the right, wrapping to the leftmost (or straight to monitor `<n>`) |
@@ -138,19 +147,22 @@ The bar along the bottom of the main window, plus the Updates menu in the title 
 | `undo` | Undo |
 | `identify` | Flash each screen's number |
 | `list` | Print monitors and movable windows as JSON (every window carries `position`, the same numbering `--to <n>` takes). *Movable* means the same thing here as everywhere else in the app: windows that are not responding are left out, and so are fullscreen ones while *Skip fullscreen apps* is on — so a window absent from this list is a window no command would have moved either |
+| `serve --stdio` | Read-only session. Send `list` on its own line to get a fresh, single-line JSON result. Other lines return `{"error":"expected list"}`. Close stdin to exit. Restart the session to reload settings. |
 | `--help` | Print the usage text and exit 0. A question, not a typo — an unknown verb exits 3 |
 
-**There is one screen numbering in this app: position, counted left to right** (then top to bottom within a column), 1-based. It is what the map prints, what *Identify screens* flashes (the button next to Refresh), what `--to <n>` takes, and what `list` reports as `position`.
+Screen positions start at 1 and run left to right, then top to bottom within a column. The map, **Identify screens**, `--to <n>`, and the `position` field in `list` all use these numbers.
 
-It is **not** the number in Windows display settings. That one has no relation to where a screen sits — put a second screen left of your primary and the primary is still number 1 while sitting in the middle — and it can be reshuffled by changing ports, docking, or reinstalling a GPU driver, which would silently repoint a binding at a different screen. The Windows number isn't lost: the map card's small print shows `system N`, and `list` still carries `index` and `device` for reconciling with the OS.
+The overview shows resolution, scale, and refresh rate as space allows. Hover over a screen to check its Windows display number. Windows can reassign this number when you change ports, dock, or reinstall a driver. The `list` command always reports `index` and `device`.
 
 Sending a window straight to one particular screen is reachable from a script as `to-next --to <n>`; it shares this command rather than adding a redundant verb. *Send by direction* has no CLI verb of its own — "which way did you flick" has no command-line counterpart, and a `--direction left` would just be `--to <n>` under another name.
 
 Exit codes: `0` done, `1` nothing to do, `2` some windows failed to move (see [Known limitations](#known-limitations)), `3` error (bad arguments, a `--to` position that doesn't exist, etc.).
 
+If the requested `--to` position disappears before planning, the command exits with code 3 and leaves windows and undo history unchanged. A failed output write after a move or undo preserves the action’s exit code.
+
 The CLI follows the same rule as the keyboard: it acts on **the current foreground window**. Run `to-primary` from a terminal and the terminal window is what moves — far more predictable for a script than "wherever the mouse happens to be parked".
 
-If WindowShuttle is already resident in the tray, running a CLI command relays it to that instance and exits with its result — hotkeys, tray menu, and CLI all share the same undo stack. If nothing is resident, the command runs once, standalone, and exits without leaving anything in the tray. `list` is the exception: it always answers directly from the invoking process, read-only, no IPC.
+If WindowShuttle is already resident in the tray, running a CLI command relays it to that instance and exits with its result — hotkeys, tray menu, and CLI all share the same undo stack. If nothing is resident, the command runs once, standalone, and exits without leaving anything in the tray. Both `list` and `serve --stdio` query the desktop directly in the calling process without contacting the tray.
 
 ## Known limitations
 
@@ -170,17 +182,17 @@ If WindowShuttle is already resident in the tray, running a CLI command relays i
 - **Modal dialogs owned by another window are not moved.** v1 only moves top-level windows (the ones you'd see in Alt+Tab); a dialog attached to a window that gets swapped stays behind on the old monitor.
 - **Undo is a single step.** WindowShuttle keeps exactly one snapshot: the positions from before the last move *you* made. Pressing undo twice returns you to where you were rather than stepping further back. The automatic off-screen rescue deliberately does not overwrite that snapshot, so unplugging a monitor never costs you the undo you were about to press.
   New snapshots record the process lifetime and a random marker on each window. Undo checks both again before moving it, so a reused HWND is skipped. Older snapshots and recovery files remain readable; entries with no verifiable identity are preserved and skipped. Make a new move to create a verifiable snapshot. A window whose identity cannot be recorded or read has no safe undo target. Closing the original window or signing out ends that window identity.
-- **Fullscreen applications are skipped by default** (a window that exactly fills a monitor with no title bar or thick border — games, video players). Turn off "Skip fullscreen apps" at the bottom of the main window to include them.
+- **Fullscreen applications are skipped by default** (a window that exactly fills a monitor with no title bar or thick border — games, video players). Turn off "Skip fullscreen apps" in **Settings** to include them.
 - **Windows that aren't responding are skipped, and the CLI says so** — the CLI result line reports a "skipped N not-responding window(s)" count, the same way it reports skipped fullscreen apps. The card stays quiet about a move that succeeded: the window moved, and that is the feedback.
 - **Windows on another virtual desktop are invisible to WindowShuttle, on purpose.** Windows marks a window as "cloaked" while its virtual desktop isn't the active one — the same flag used for suspended UWP apps — and WindowShuttle treats cloaked windows as not there, so they're excluded from every action, including `list`. This is deliberate, not a bug: `gather` reaching across desktops to yank a window onto your current screen would be more surprising than just leaving it where it is. Switch to that virtual desktop first if you want to move something on it.
 
-- **Desktop coordinates and recovery.** The map uses desktop pixel coordinates, including vertically stacked screens and gaps. Gather also brings fully off-screen windows back when only one screen remains. A failed move keeps the previous undo; a partially failed undo preserves the remaining targets. If saving the final snapshot fails, the next undo reads the recovery snapshot in `undo.json.pending`.
-- **Portable elevated autostart.** Portable single-file builds support elevated logon tasks from user-writable locations without requiring Program Files; protected deployment remains recommended. Legacy task paths with surrounding quotes are normalized, and task registration/removal is verified before updating the Run entry. Operations report actual failure reasons in crash.log.
+- **Desktop coordinates and recovery.** The overview preserves relative screen sizes, positions, and gaps. In the expanded map, aligned screens share the same height and busy screens can get extra columns. Gather brings fully off-screen windows back even with one screen. A failed move keeps the previous undo. A partially failed undo preserves the remaining targets. If the final snapshot fails to save, the next undo reads `undo.json.pending`.
+- **Portable elevated autostart.** Portable single-file builds support elevated logon tasks from user-writable locations without requiring Program Files; protected deployment remains recommended. Legacy task paths with surrounding quotes are normalized, and task registration/removal is verified before updating ordinary startup entries. Operations report actual failure reasons in crash.log.
 - **Update verification.** Each update check downloads and verifies the release package again. Download-body reads share the check's deadline, and verification and extraction run away from the UI thread. Checks in one process are serialized.
 
 ## Languages
 
-18 languages — English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Italiano, Português, Русский, العربية, हिन्दी, Bahasa Indonesia, Tiếng Việt, ไทย, Türkçe, Nederlands — following the system language by default. Switch it at the bottom of the main window — the change takes effect after a restart (WindowShuttle prompts you).
+18 languages — English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Italiano, Português, Русский, العربية, हिन्दी, Bahasa Indonesia, Tiếng Việt, ไทย, Türkçe, Nederlands — following the system language by default. Choose **Language** in **Settings**. WindowShuttle prompts you to restart to apply the change.
 
 ## Build from source
 
@@ -196,21 +208,26 @@ Two self-check switches are built into the exe. Both run before the single-insta
 
 ```bash
 WindowShuttle.exe --smoke              # construct and lay out every window, then exit
-WindowShuttle.exe --shots <directory>  # render every window to PNG: 2 themes x 5 languages (incl. RTL Arabic) x 7 real screen sizes
+WindowShuttle.exe --shots <directory>  # render every window to PNG: 2 themes x 5 languages (incl. RTL Arabic); the main window at 7 real screen sizes, plus settings-*-min.png and multi-monitor screens-*.png
 ```
 
 `--smoke` reports through a marker file at `%TEMP%\windowshuttle-smoke.txt` (`OK`, or the exception) rather than an exit code. Why each switch exists is documented in `src/WindowShuttle.App/App.SelfCheck.cs`.
 
-Publish a single-file build (win-x64):
+Publish the four single-file builds, then compile the x64 Inno Setup package:
 
-```bash
-dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64              # standalone, no runtime required
-dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=win-x64-needs-dotnet10  # small, needs the .NET 10 desktop runtime
+```powershell
+$tag = 'v1.2.3'
+foreach ($profile in 'win-x64', 'win-x64-needs-dotnet10', 'win-arm64', 'win-arm64-needs-dotnet10') {
+    dotnet publish src/WindowShuttle.App -c Release -p:PublishProfile=$profile -p:Version=$($tag.Substring(1))
+    if ($LASTEXITCODE) { throw "Publish failed for $profile" }
+}
+./tools/build-installer.ps1 -Tag $tag -OutputDirectory dist/release
+./tools/package-release.ps1 -Tag $tag -Installer "dist/release/WindowShuttle-$tag-setup.exe" -OutputDirectory dist/release
 ```
 
-After publishing both profiles, run `pwsh ./tools/package-release.ps1 -Tag vX.Y.Z -OutputDirectory <directory>` locally to package them, verify both unpacked builds with `--smoke`, and generate checksums. CI uses the same script before uploading.
+Use PowerShell 7.4 or later and Inno Setup 6. The packaging script compares the ZIP contents against the builds, runs `--smoke` for the local architecture, and generates checksums.
 
-Every push runs the tests, the `--smoke` self-check and the CLI exit codes. The other self-check switch, `--shots`, renders the whole screenshot matrix — it is far too slow for CI, so it is available as a local tool, documented in [`docs/manual-checks.md`](docs/manual-checks.md). Pushing a `v*` tag additionally publishes both builds, writes `SHA256SUMS.txt` and attaches a build-provenance attestation, so a downloaded asset can be checked with `gh attestation verify <file> -R rockbenben/WindowShuttle` rather than trusting a checksum that sits on the same page as the file it vouches for.
+Every push to `main` and every pull request runs the tests, `--smoke`, and CLI exit-code checks. The `--shots` screenshot matrix runs locally. A stable tag also verifies the installer and runs the release ZIPs on their native architectures before publication. Every package is listed in `SHA256SUMS.txt` and can be verified with `gh attestation verify <file> -R rockbenben/WindowShuttle`.
 
 What no runner can reach — a real UAC prompt, physically unplugging a display, gestures while an elevated window holds the foreground, a key press that synthetic input reports differently from a real finger, and anything judged by eye — is in [`docs/manual-checks.md`](docs/manual-checks.md), grouped by *why* each one needs hands. Walk it before tagging.
 

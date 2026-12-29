@@ -1,12 +1,21 @@
 # WindowShuttle
 
-> Sposta le finestre tra i monitor senza trascinarle — una alla volta o l'intero schermo insieme
+<em>Sposta le finestre tra i monitor senza trascinarle — una alla volta o l'intero schermo insieme</em>
 
 [⬇ Scarica per Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
-[English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · **Italiano** · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
+Sono disponibili ZIP portatili per x64 e ARM64 e un programma di installazione per x64.
+
+Scegli tra i file disponibili nella release; le versioni precedenti possono offrire solo ZIP x64.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
+
+<details>
+<summary>Lingue</summary>
+
+[English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · **Italiano** · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
+
+</details>
 
 ![Mappa dei monitor collegati secondo la loro disposizione fisica reale](../images/main-en.png)
 
@@ -22,14 +31,17 @@
 
 | Azione | Scorciatoia da tastiera | Gesto del mouse | Descrizione |
 |---|---|---|---|
-| **Scambia schermi** | `Win`+`Shift`+`X` | `Ctrl`+clic destro verso sinistra | Inverte tutte le finestre tra lo schermo corrente e quello principale |
-| **Scambia finestre in primo piano** | `Win`+`Shift`+`Z` | `Ctrl`+clic destro verso destra | Inverte solo le finestre in primo piano dei due monitor |
+| **Scambia schermi** | `Ctrl+Alt+1` | `Alt`+clic centrale | Inverte tutte le finestre tra lo schermo corrente e quello principale |
+| **Scambia finestre in primo piano** | *(non assegnato)* | `Alt`+clic destro | Inverte solo le finestre in primo piano dei due monitor |
 | **Manda al principale** | *(non assegnato)* | *(non assegnato)* | Sposta la finestra attiva sullo schermo principale |
 | **Manda al monitor successivo** | *(non assegnato)* | *(non assegnato)* | Sposta la finestra sul monitor a destra |
 | **Invia per direzione** | *(solo gesto)* | `Ctrl`+scorrimento destro | Sposta la finestra sotto il cursore verso lo schermo indicato |
 | **Raccogli tutto** | *(non assegnato)* | *(non assegnato)* | Raccoglie tutte le finestre dei monitor secondari sullo schermo principale |
-| **Annulla** | *(non assegnato)* | `Ctrl`+clic centrale | Annulla l'ultimo spostamento ripristinando le finestre |
-| **Numero schermo** | *(non assegnato)* | *(non assegnato)* | Mostra brevemente il numero identificativo al centro di ogni schermo |
+| **Annulla** | `Ctrl+Alt+2` | `Ctrl`+clic centrale | Annulla l'ultimo spostamento ripristinando le finestre |
+
+**Numero schermo** (`identify`) — Mostra brevemente il numero identificativo al centro di ogni schermo.
+
+Se registri lo stesso gesto per un’altra azione, il gesto passa a quella nuova. Quando carichi una configurazione precedente, i gesti salvati hanno la precedenza su quelli predefiniti.
 
 ## Informazioni sul 365 Open Source Plan
 

@@ -1,7 +1,11 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Input;
+using System.Windows.Threading;
+using WindowShuttle.App.I18n;
 using MainWindow = WindowShuttle.App.MainWindow;
 using Settings = WindowShuttle.App.Settings;
 
@@ -21,6 +25,22 @@ namespace WindowShuttle.Core.Tests;
 public class MainWindowAccessibilityTests(WpfTestHost host)
 {
     [Fact]
+    public void Settings_language_selector_exposes_a_localized_automation_name()
+    {
+        host.Invoke(() =>
+        {
+            global::WindowShuttle.App.App.Cfg = new Settings();
+            var window = new MainWindow();
+            try
+            {
+                var peer = new ComboBoxAutomationPeer(window.LangBox);
+                Assert.Equal(Strings.Get("Settings_Language"), peer.GetName());
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Fact]
     public void Conflicted_hotkey_shows_a_non_color_marker_alongside_the_red_keycap()
     {
         host.Invoke(() =>
@@ -35,8 +55,8 @@ public class MainWindowAccessibilityTests(WpfTestHost host)
             };
 
             var window = new MainWindow();
-            var conflictPanel = (StackPanel)FindCap(window, "Swap").Child;
-            var registeredPanel = (StackPanel)FindCap(window, "Undo").Child;
+            var conflictPanel = (Panel)FindCap(window, "Swap").Child;
+            var registeredPanel = (Panel)FindCap(window, "Undo").Child;
 
             // 冲突态：第一个子元素是个不掉色也认得出的字形标记，不是键帽本身。
             Assert.IsType<TextBlock>(conflictPanel.Children[0]);
@@ -83,6 +103,40 @@ public class MainWindowAccessibilityTests(WpfTestHost host)
         });
     }
 
+    /// <summary>动作区的键位格和手势格是自绘的 Border（键帽、虚线占位、鼠标记号全是图形），
+    /// 在换成 ActionSlot 之前没有任何 AutomationPeer——读屏 Tab 过去只有空白。这里钉三件事：
+    /// peer 建得出来、名字含动作名和当前绑定、角色是按钮；清空绑定后重画（生产里 Delete 清空
+    /// 走的是同一个 RenderCap）名字要回到「未绑定」。重画走失焦这个入口，不碰 Delete 那条路里
+    /// 的 Application 强转（测试宿主是裸 Application，见上面 Tab 那条测试的说明）。</summary>
+    [Fact]
+    public void Action_slot_exposes_its_action_and_binding_to_ui_automation()
+    {
+        host.Invoke(() =>
+        {
+            global::WindowShuttle.App.App.Cfg = new Settings();
+            global::WindowShuttle.App.App.Cfg.Hotkeys["Swap"] = "Ctrl+Alt+1";
+            global::WindowShuttle.App.App.HotkeyStates = new()
+            {
+                ["Swap"] = WindowShuttle.App.HotkeyState.Registered,
+            };
+            var window = new MainWindow();
+            var cap = FindCap(window, "Swap");
+            var peer = Assert.IsAssignableFrom<AutomationPeer>(UIElementAutomationPeer.CreatePeerForElement(cap));
+
+            var name = peer.GetName();
+            Assert.Contains(Strings.Get("Action_Swap"), name);
+            Assert.Contains("Ctrl+Alt+1", name);
+            Assert.Equal(AutomationControlType.Button, peer.GetAutomationControlType());
+            Assert.True(peer.IsControlElement());
+
+            // 清空绑定后重新画：名字回到「未绑定」，旧组合不能还留在里面。
+            global::WindowShuttle.App.App.Cfg.Hotkeys["Swap"] = "";
+            cap.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+            Assert.Contains(Strings.Get("Hotkey_Unbound"), peer.GetName());
+            Assert.DoesNotContain("Ctrl+Alt+1", peer.GetName());
+        });
+    }
+
     private static Border FindCap(MainWindow window, string actionKey)
         => window.ActionList.Items.Cast<Border>()
             .Select(row => (Grid)row.Child)
@@ -94,7 +148,7 @@ public class MainWindowAccessibilityTests(WpfTestHost host)
     /// RaiseWindow 注入缝（记下 hwnd，绝不在测试里真抢跑测试的人的前台）。对照组：别的键
     /// 不许触发置前。缝是静态字段，finally 必恢复——脏了会毒到同集合的别的测试。</summary>
     [Fact]
-    public void Window_chip_is_focusable_named_and_raises_its_window_on_enter()
+    public void Window_chip_raises_its_window_from_the_keyboard_and_ui_automation()
     {
         host.Invoke(() =>
         {
@@ -108,7 +162,11 @@ public class MainWindowAccessibilityTests(WpfTestHost host)
             var chip = w.BuildChip(facts, sourceMonitor: 1);
 
             Assert.True(chip.Focusable, "条目不可聚焦——Tab 走不到它");
-            Assert.Equal("报告.docx", System.Windows.Automation.AutomationProperties.GetName(chip));
+            var peer = Assert.IsAssignableFrom<AutomationPeer>(UIElementAutomationPeer.CreatePeerForElement(chip));
+            Assert.Equal("报告.docx", peer.GetName());
+            Assert.Equal(AutomationControlType.Button, peer.GetAutomationControlType());
+            Assert.True(peer.IsControlElement());
+            var invoke = Assert.IsAssignableFrom<IInvokeProvider>(peer.GetPattern(PatternInterface.Invoke));
             Assert.NotNull(chip.ToolTip);
 
             var raised = new List<nint>();
@@ -126,6 +184,10 @@ public class MainWindowAccessibilityTests(WpfTestHost host)
                     new HwndSource(0, 0, 0, 0, 0, "t", 0), 0, Key.A)
                 { RoutedEvent = Keyboard.KeyDownEvent });
                 Assert.Empty(raised);
+
+                invoke.Invoke();
+                chip.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                Assert.Equal(new[] { (nint)4242 }, raised);
             }
             finally { MainWindow.RaiseWindow = orig; }
         });

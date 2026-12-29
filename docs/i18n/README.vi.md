@@ -1,14 +1,23 @@
 # WindowShuttle
 
-> Di chuyển cửa sổ giữa các màn hình mà không cần kéo chuột — từng cửa sổ hoặc hoán đổi cả màn hình
+<em>Di chuyển cửa sổ giữa các màn hình mà không cần kéo chuột — từng cửa sổ hoặc hoán đổi cả màn hình</em>
 
 [⬇ Tải về cho Windows](https://github.com/rockbenben/WindowShuttle/releases/latest)
 
-[English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · **Tiếng Việt** · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
+Có bản ZIP chạy trực tiếp cho x64 và ARM64 cùng trình cài đặt cho x64.
+
+Chọn tệp thực sự có trên trang phát hành; các phiên bản cũ có thể chỉ có ZIP x64.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](../../LICENSE) [![365 Open Source Plan #033](https://img.shields.io/badge/365%20Open%20Source%20Plan-%23033-1f6feb)](https://github.com/rockbenben/365opensource)
 
-![Bản đồ hiển thị các màn hình kết nối theo kích thước và vị trí thực tế](../images/main-en.png)
+<details>
+<summary>Ngôn ngữ</summary>
+
+[English](../../README.md) · [简体中文](../../README.zh.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · **Tiếng Việt** · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md)
+
+</details>
+
+![Bản đồ hiển thị các màn hình kết nối theo vị trí thực tế](../images/main-en.png)
 
 **Chuyển cửa sổ sang màn hình khác không nên là một thao tác kéo chuột mệt mỏi ngang qua cả bàn làm việc.** Giữ phím `Ctrl` và chuột phải, lướt nhẹ về phía màn hình mong muốn và cửa sổ dưới con trỏ đã ở ngay đó. Muốn hoán đổi cả màn hình? Một phím tắt sẽ đổi chỗ toàn bộ cửa sổ giữa màn hình hiện tại và màn hình chính. WindowShuttle thường trú ở khay hệ thống và hoạt động tức thì mà không cần cài đặt.
 
@@ -22,14 +31,17 @@
 
 | Tác vụ | Phím tắt | Cử chỉ chuột | Mô tả |
 |---|---|---|---|
-| **Hoán đổi màn hình** | `Win`+`Shift`+`X` | `Ctrl`+chuột phải sang trái | Đổi chỗ toàn bộ cửa sổ giữa màn hình hiện tại và màn hình chính |
-| **Hoán đổi cửa sổ trước nhất** | `Win`+`Shift`+`Z` | `Ctrl`+chuột phải sang phải | Chỉ đổi chỗ 2 cửa sổ ở tiền cảnh của mỗi màn hình |
+| **Hoán đổi màn hình** | `Ctrl+Alt+1` | `Alt`+nhấn chuột giữa | Đổi chỗ toàn bộ cửa sổ giữa màn hình hiện tại và màn hình chính |
+| **Hoán đổi cửa sổ trước nhất** | *(chưa gán)* | `Alt`+nhấn chuột phải | Chỉ đổi chỗ 2 cửa sổ ở tiền cảnh của mỗi màn hình |
 | **Đưa về màn hình chính** | *(chưa gán)* | *(chưa gán)* | Chuyển cửa sổ đang hoạt động về màn hình chính |
 | **Đưa sang màn hình kế tiếp** | *(chưa gán)* | *(chưa gán)* | Chuyển cửa sổ sang màn hình kế bên phải |
 | **Gửi theo hướng** | *(chỉ cử chỉ)* | `Ctrl`+lướt chuột phải | Chuyển cửa sổ dưới con trỏ theo hướng lướt chuột |
 | **Gom tất cả** | *(chưa gán)* | *(chưa gán)* | Thu hồi tất cả cửa sổ từ màn hình phụ về màn hình chính |
-| **Hoàn tác** | *(chưa gán)* | `Ctrl`+nhấn chuột giữa | Khôi phục vị trí cửa sổ trước thao tác di chuyển gần nhất |
-| **Số màn hình** | *(chưa gán)* | *(chưa gán)* | Hiển thị nhanh số thứ tự ở giữa mỗi màn hình |
+| **Hoàn tác** | `Ctrl+Alt+2` | `Ctrl`+nhấn chuột giữa | Khôi phục vị trí cửa sổ trước thao tác di chuyển gần nhất |
+
+**Số màn hình** (`identify`) — Hiển thị nhanh số thứ tự ở giữa mỗi màn hình.
+
+Khi bạn ghi lại cùng một cử chỉ cho thao tác khác, cử chỉ đó được chuyển sang thao tác mới. Khi tải cấu hình cũ, ứng dụng ưu tiên các cử chỉ đã lưu trước các cử chỉ mặc định.
 
 ## Giới thiệu về 365 Open Source Plan
 

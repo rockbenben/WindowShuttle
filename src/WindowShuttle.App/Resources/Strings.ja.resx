@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>このショートカットは他のプログラムに使われています</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>未割り当て</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>方向はマウスで描いて伝えるしかありません。ショートカットでは方向を伝えられません</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>キーの組み合わせを押してください（Esc でキャンセル）</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>キーの組み合わせを押してください（英字・数字または F1–F24、Esc でキャンセル）</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>クリックしてマウスジェスチャーを記録</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Ctrl / Alt / Shift を押しながらクリック（Esc でキャンセル）</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>モニター配置</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>操作</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>ショートカットとジェスチャー</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>更新</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>地図内のウィンドウ項目を別のモニターへドラッグすると移動できます</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>デスクトップの物理ピクセル座標でサイズと位置を表示</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>キー欄をクリックしてショートカットやマウスジェスチャーを記録。Delete で解除</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>画面はデスクトップと同じ位置関係で並び、ウィンドウ数に応じてカードの幅が変わります</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>欄をクリックして記録、Delete で消去</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>カーソル</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Enter でこのウィンドウを手前に出します</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>直前の操作でエラーが発生しました。アプリは動作を続けています。詳細は crash.log に記録しました</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>自動起動の設定を変更できませんでした：{0}。詳細：%APPDATA%\WindowShuttle\crash.log。</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>自動起動を修復</value></data>
+  <data name="Settings_Windows"><value>ウィンドウの動作</value></data>
+  <data name="Settings_StartupAndTray"><value>起動とトレイ</value></data>
+  <data name="Map_Search"><value>ウィンドウを検索</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F で検索、Enter で最初の結果に移動、Esc でクリア</value></data>
+  <data name="Map_DropHere"><value>ここにドロップ</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>移動するウィンドウにポインターを合わせ、{0} を押したまま移動先の画面に向けて素早く動かし、離します。</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>マウスの右ボタン</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>マウスの中央ボタン</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>画面 {0}、ウィンドウ {1} 個。クリックして一覧を表示</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>画面をクリックしてウィンドウを表示</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>全体表示に戻る</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>操作</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>ショートカットキー</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>マウスジェスチャー</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>ジェスチャーのみ</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>「方向で送る」にマウスジェスチャーを設定すると、ウィンドウを直接移動できます。</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>追加</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>ウィンドウ {0} 個</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>ほか {0} 個のアプリ</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>すべて表示</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>不明なアプリ</value></data>
 </root>

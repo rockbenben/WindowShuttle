@@ -1,4 +1,6 @@
 using System.Windows;
+using WindowShuttle.App.I18n;
+using Shuttle = WindowShuttle.App.App;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MainWindow = WindowShuttle.App.MainWindow;
@@ -7,7 +9,7 @@ using Settings = WindowShuttle.App.Settings;
 namespace WindowShuttle.Core.Tests;
 
 /// <summary>悬停一条动作，地图就只留下这条动作真正会碰到的那几块屏（其余调暗），中间标一个方向
-/// 记号——这是这一版界面唯一的新行为，而它整个活在 UI 层，没有别的东西覆盖它。
+/// 记号。手势提示始终对应按方向送屏。
 ///
 /// 断言挑的是跟光标当前在哪块屏无关的那些不变量：真机上光标位置不可控，"悬停整屏互换必然出现记号"
 /// 这种断言会随光标恰好停在主屏而随机失败。这里锁三条：撤销这类不涉及特定屏的动作永远不出记号；
@@ -48,6 +50,27 @@ public class MainWindowActionPreviewTests(WpfTestHost host)
         // 方向记号是画布上唯一一个 Tag 不是屏号的 Border（卡片的 Tag 一律是 int 屏号）。
         int glyphs = w.LayoutCanvas.Children.OfType<Border>().Count(b => b.Tag is null);
         return (glyphs, cards.Count(c => c.Opacity < 1), cards.Count);
+    }
+
+    [Fact]
+    public void Overview_hint_tracks_the_direction_gesture_and_stays_stable_on_hover()
+    {
+        WithWindow(w =>
+        {
+            Shuttle.Cfg.MouseChords["ToDirection"] = "Shift+X2";
+            w.RefreshGestureHint();
+            Assert.Contains("Shift + X2", w.GestureText.Text);
+            Hover(Row(w, UndoRow), true);
+            Assert.Contains("Shift + X2", w.GestureText.Text);
+            Hover(Row(w, UndoRow), false);
+            Shuttle.Cfg.MouseChords["ToDirection"] = "";
+            w.RefreshGestureHint();
+            Assert.Equal(Strings.Get("Map_NoGesture"), w.GestureText.Text);
+            w.WindowsExpanded = true;
+            Assert.False(w.GestureHint.IsVisible);
+            w.WindowsExpanded = false;
+            Assert.True(w.GestureHint.IsVisible);
+        });
     }
 
     [Fact]

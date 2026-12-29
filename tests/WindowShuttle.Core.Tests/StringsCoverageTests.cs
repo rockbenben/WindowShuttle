@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Globalization;
 using System.Resources;
+using System.Text.RegularExpressions;
 using WindowShuttle.App.I18n;
 
 namespace WindowShuttle.Core.Tests;
@@ -64,6 +65,41 @@ public class StringsCoverageTests : IDisposable
             + $" | extra in {code}: " + string.Join(", ", keys.Except(neutral)));
     }
 
+    /// <summary>每条译文都要保住原文的占位符。
+    ///
+    /// 键集一致挡不住这件事：把 <c>{0}</c> 翻丢、或者把 <c>{1}</c> 抄成 <c>{0}</c>，键还是那些键，
+    /// 界面上却是少说了路径/版本号（<c>Update_Ready</c>），或者 <c>string.Format</c> 当场抛
+    /// <c>FormatException</c>——而它多半发生在提示卡那条不那么被测到的事件路径上。
+    /// 派生的单数键（<c>*_One</c>）例外：译文可以直接写「1 个窗口」而不留占位符，
+    /// 但绝不允许多出 <c>{1}</c> 这种格式化时会被用到的下标。
+    ///
+    /// 只有 18 份 resx 一起被这条规则约束，"加一门语言只翻文字"才真的成立。</summary>
+    [Theory]
+    [MemberData(nameof(NonNeutralLanguages))]
+    public void Every_language_keeps_the_placeholders_of_its_source(string code)
+    {
+        var rm = new ResourceManager("WindowShuttle.App.Resources.Strings", typeof(Strings).Assembly);
+        var neutral = rm.GetResourceSet(CultureInfo.InvariantCulture, true, true)!
+            .Cast<DictionaryEntry>().ToDictionary(e => (string)e.Key!, e => (string)e.Value!);
+        var translated = rm.GetResourceSet(CultureInfo.GetCultureInfo(code), true, false)!
+            .Cast<DictionaryEntry>().ToDictionary(e => (string)e.Key!, e => (string)e.Value!);
+
+        var bad = new List<string>();
+        foreach (var (key, source) in neutral)
+        {
+            if (!translated.TryGetValue(key, out var text)) continue;   // 键集由上面那条测试守
+            if (string.IsNullOrWhiteSpace(text)) { bad.Add($"{key}: 空译文"); continue; }
+            var want = PlaceholderIndices(source);
+            var got = PlaceholderIndices(text);
+            bool ok = key.EndsWith("_One") ? got.All(i => i == 0) : want.SetEquals(got);
+            if (!ok) bad.Add($"{key}: 源 {string.Join(",", want)} / 译 {string.Join(",", got)}");
+        }
+        Assert.True(bad.Count == 0, $"{code} 的占位符跟源文对不上：\n  " + string.Join("\n  ", bad));
+    }
+
+    private static HashSet<int> PlaceholderIndices(string text) =>
+        Regex.Matches(text, @"\{(\d+)[^{}]*\}").Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
+
     [Fact] public void Neutral_lookup_returns_chinese()
     {
         Strings.ApplyCulture("zh-CN");
@@ -93,8 +129,8 @@ public class StringsCoverageTests : IDisposable
     }
 
     /// <summary>resx 里不该留没人引用的键。这不是洁癖：死键会被翻译、被 review、被当成还在用的文案
-    /// 维护，而它对应的界面早就没了——这一版删掉的 Settings_Title / Main_Hotkey_Col / Main_Mouse_Col
-    /// 就是这么来的（设置页不存在了，两列表头被拿掉了），没有任何东西提醒过它们已经死了。</summary>
+    /// 维护，而它对应的界面早就没了——这一版删掉的 Main_Hotkey_Col / Main_Mouse_Col 就是这么来的
+    /// （动作列表上的两列表头被拿掉了），没有任何东西提醒过它们已经死了。</summary>
     [Fact]
     public void No_resource_key_is_unreferenced_by_the_app()
     {

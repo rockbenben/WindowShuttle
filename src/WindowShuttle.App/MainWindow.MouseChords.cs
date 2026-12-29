@@ -25,7 +25,7 @@ public partial class MainWindow
     // ----------
     private Border BuildMouseCap(string actionKey)
     {
-        var cap = NewCapShell(actionKey, new Thickness(7, 0, 0, 0));
+        var cap = NewCapShell(actionKey, new Thickness(2, 0, 2, 0));
         cap.PreviewMouseDown += OnMouseChordRecord;
         cap.PreviewKeyDown += OnMouseChordKeyDown;
         // 指针一进这块键位区就进入捕获态，离开就退出——**不是**等它被点中才开始。
@@ -64,15 +64,10 @@ public partial class MainWindow
         return cap;
     }
 
-    // 未绑定不是错误状态——全部默认都是空的（§own-decision），跟热键的未绑定用同一个虚线占位，
+    // 未绑定不是错误状态——出厂只绑四格，其余为空（§own-decision），跟热键的未绑定用同一个虚线占位，
     // 不单独发明一套视觉；鼠标 chord 没有"冲突"这个状态可言（钩子没有注册期冲突信号），
     // 所以只有绑定/未绑定两态，不是三态。
-    //
-    // 空位这一侧只画鼠标记号，不重复"未绑定 · 点击录制"那行字：手势默认全空、而且应用自己在设置条
-    // 里劝你别用，让一列文字把这句话在七条动作上各说一遍，等于把一个默认关闭、且被劝阻的功能摆成
-    // 跟快捷键同等的分量。虚线圈保留——它是这个应用里"这里是空的、点它能录"的固定词汇，换掉就等于
-    // 要用户再学一遍。已绑定时记号留在键帽前面：两侧的键帽长得一样，不留个记号就分不出这串组合
-    // 是键盘的还是鼠标的。
+    // 已绑定时记号留在键帽前面：两侧的键帽长得一样，不留个记号就分不出这串组合是键盘的还是鼠标的。
     private void RenderMouseCap(Border cap, string actionKey)
     {
         string raw = App.Cfg.MouseChords.GetValueOrDefault(actionKey, "");
@@ -81,22 +76,24 @@ public partial class MainWindow
         // 键盘那侧不出问题（RenderCap 每次都重设 ToolTip），在这侧就是：用户点过一次键位区、再
         // 退出录制，这一格从此到进程结束都没有任何悬浮提示——偏偏是他已经动过手的那几格。
         cap.ToolTip = Strings.Get("MouseChord_Tip");
+        // 读屏名跟快捷键那一侧同构：动作名 + 当前手势（空 = 未绑定）；HelpText 说明这一格能做什么。
+        SetSlotAutomation(cap, actionKey, MouseBinding(actionKey), "MouseChord_Tip");
         bool hover = cap.IsMouseOver;
         if (string.IsNullOrEmpty(raw))
         {
-            var glyph = MakeMouseGlyph(hover ? AppTheme.Dim : AppTheme.Faint);
-            glyph.Margin = new Thickness(11, 4, 11, 4);
-            glyph.HorizontalAlignment = HorizontalAlignment.Center;
-            glyph.VerticalAlignment = VerticalAlignment.Center;
-            cap.Child = MakeUnboundPill(hover, glyph);
+            cap.Child = MakeUnboundPill(hover);
             return;
         }
         var bound = MakeMouseGlyph(AppTheme.Live);
         bound.Margin = new Thickness(0, 0, 5, 0);
         bound.VerticalAlignment = VerticalAlignment.Center;
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Children = { bound } };
+        var panel = new WrapPanel { Children = { bound } };
         foreach (var token in raw.Split('+'))
-            panel.Children.Add(MakeKeycap(token, conflict: false, hover));
+        {
+            // Keep the canonical button name if its full spoken label would crowd the modifiers.
+            string label = MouseLabel(token);
+            panel.Children.Add(MakeKeycap(label.Length > 4 ? token : label, conflict: false, hover));
+        }
         cap.Child = panel;
     }
 
@@ -182,7 +179,7 @@ public partial class MainWindow
     }
 
     // 左键那一下只用来聚焦、进入录制态。右/中/侧键在录制态下压根到不了这里——钩子会先把它们
-    // 截走（见 MouseChordService.BeginCapture），这正是 Win 组合能被录进来的原因。
+    // 截走（见 MouseChordService.BeginCapture），所以录制不会先触发这一格原有的绑定。
     private void OnMouseChordRecord(object sender, MouseButtonEventArgs e)
     {
         var cap = (Border)sender;
@@ -218,6 +215,7 @@ public partial class MainWindow
 
     private void RefreshAllMouseCaps()
     {
+        RefreshGestureHint();
         foreach (var (key, cap) in _mouseCaps) RenderMouseCap(cap, key);
     }
 }

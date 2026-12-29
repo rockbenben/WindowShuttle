@@ -25,7 +25,7 @@ public static class ColorContrast
     }
 
     /// <summary>Alpha-composites a translucent foreground (fg, alpha 0..255) over an opaque backdrop —
-    /// e.g. the notification card's #E61E1E2E over whatever is on screen behind it.</summary>
+    /// e.g. the notification card's translucent Panel fill over whatever is on screen behind it.</summary>
     public static (byte R, byte G, byte B) Composite(byte fgA, byte fgR, byte fgG, byte fgB, (byte R, byte G, byte B) backdrop)
     {
         double a = fgA / 255.0;

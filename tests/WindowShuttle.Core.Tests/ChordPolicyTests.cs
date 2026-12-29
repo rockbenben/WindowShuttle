@@ -50,9 +50,7 @@ public class ChordPolicyTests
         Assert.Equal(MouseChordButton.Middle, installed[WindowShuttleAction.Swap].Button);
     }
 
-    /// <summary>升级路径：上一版把 `Ctrl+右键` 给了「送去主屏」，这一版给了「按方向送」。
-    /// Load 的 TryAdd 补默认值会把两者同时绑在同一个组合上，而 Resolve 取 Actions 顺序里第一个命中的
-    /// ——ToPrimary 排在前面，于是这一版的主打手势对每个老用户都是死的。</summary>
+    /// <summary>老配置把 Ctrl+右键给了「送去主屏」。升级时应保留它，同时让「按方向送」显示为未绑定。</summary>
     [Fact]
     public void Loading_a_previous_version_config_does_not_double_bind_the_same_chord()
     {
@@ -85,6 +83,61 @@ public class ChordPolicyTests
             var s = SettingsStore.Load(path);
             Assert.Equal("right+CTRL", s.MouseChords["SwapTop"]);   // 排在前面的原样留着
             Assert.Equal("", s.MouseChords["ToDirection"]);         // 默认的 Ctrl+Right 是同一个组合，让位
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("""{ "MouseChords": { "Undo": "middle+ALT" } }""", "Swap", "middle+ALT")]
+    [InlineData("""{ "MouseChordToPrimary": true, "MouseChords": { "Undo": "Ctrl+Right" } }""", "ToPrimary", "Ctrl+Right")]
+    public void A_saved_gesture_takes_precedence_over_missing_bindings(string json, string otherAction, string saved)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ws-backfill-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, json);
+            var settings = SettingsStore.Load(path);
+            Assert.Equal(saved, settings.MouseChords["Undo"]);
+            Assert.Equal("", settings.MouseChords[otherAction]);
+            var gesture = Chord(saved);
+            Assert.Equal(WindowShuttleAction.Undo,
+                MouseChordGesture.Resolve(gesture.Button, gesture.Modifiers, MouseChordService.Installed(settings)));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Explicit_conflicts_follow_action_order_and_cleared_slots_stay_clear()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ws-saved-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """
+                { "MouseChordSwapTop": true, "MouseChords": { "Undo": "Ctrl+Right", "Swap": "right+ctrl", "SwapTop": "" } }
+                """);
+            var chords = SettingsStore.Load(path).MouseChords;
+            Assert.Equal("right+ctrl", chords["Swap"]);
+            Assert.Equal("", chords["Undo"]);
+            Assert.Equal("", chords["SwapTop"]);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Reassigning_an_equivalent_gesture_survives_save_and_reload()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ws-rebind-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """{ "MouseChords": { "Swap": "right+control" } }""");
+            var settings = SettingsStore.Load(path);
+            SettingsStore.AssignMouseChord(settings.MouseChords, "Undo", "Ctrl+Right");
+            Assert.Equal("", settings.MouseChords["Swap"]);
+            SettingsStore.Save(path, settings);
+
+            var installed = MouseChordService.Installed(SettingsStore.Load(path));
+            Assert.Equal(WindowShuttleAction.Undo,
+                MouseChordGesture.Resolve(MouseChordButton.Right, HotkeyGesture.ModControl, installed));
         }
         finally { File.Delete(path); }
     }
@@ -141,7 +194,7 @@ public class ChordPolicyTests
     {
         var path = Path.Combine(Path.GetTempPath(), $"ws-uninst-{Guid.NewGuid():N}.json");
         File.WriteAllText(path, """
-            { "MouseChords": { "ToPrimary": "Right", "ToDirection": "Middle", "Swap": "Alt+Middle" } }
+            { "MouseChords": { "ToPrimary": "Middle", "ToDirection": "Middle", "Swap": "Alt+Middle" } }
             """);
         try
         {

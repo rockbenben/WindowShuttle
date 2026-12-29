@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>ปุ่มลัดนี้ถูกโปรแกรมอื่นใช้อยู่</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>ยังไม่กำหนด</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>ทิศทางต้องปัดเท่านั้น คีย์ลัดพาทิศทางไปไม่ได้</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>กดชุดปุ่ม — กด Esc เพื่อยกเลิก</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>กดชุดปุ่ม (ตัวอักษร ตัวเลข หรือ F1–F24) — กด Esc เพื่อยกเลิก</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>คลิกเพื่อบันทึกท่าทางเมาส์</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>กด Ctrl, Alt หรือ Shift ค้างแล้วคลิก — กด Esc เพื่อยกเลิก</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>ผังจอภาพ</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>การดำเนินการ</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>ปุ่มลัดและท่าทาง</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>รีเฟรช</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>ลากรายการหน้าต่างในผังจอไปยังอีกจอเพื่อย้าย</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>ขนาดและตำแหน่งตามพิกัดพิกเซลเดสก์ท็อป</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>คลิกช่องปุ่มเพื่อบันทึกปุ่มลัดหรือท่าทางเมาส์ กด Delete เพื่อล้าง</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>หน้าจอเรียงตามตำแหน่งบนเดสก์ท็อป ความกว้างของการ์ดปรับตามจำนวนหน้าต่าง</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>คลิกช่องเพื่อบันทึก กด Delete เพื่อล้าง</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>เคอร์เซอร์</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>กด Enter เพื่อย้ายหน้าต่างนี้ขึ้นมาข้างหน้า</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>เกิดข้อผิดพลาดในขั้นตอนล่าสุด แอปยังทำงานต่อ รายละเอียดถูกบันทึกไว้ใน crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>ไม่สามารถเปลี่ยนการตั้งค่าการเริ่มต้น: {0} รายละเอียด: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>ซ่อมแซมการเริ่มอัตโนมัติ</value></data>
+  <data name="Settings_Windows"><value>การทำงานของหน้าต่าง</value></data>
+  <data name="Settings_StartupAndTray"><value>การเริ่มต้นและถาดระบบ</value></data>
+  <data name="Map_Search"><value>ค้นหาหน้าต่าง</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F เพื่อค้นหา Enter เพื่อไปยังผลลัพธ์แรก Esc เพื่อล้าง</value></data>
+  <data name="Map_DropHere"><value>วางที่นี่</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>ชี้เมาส์ไปที่หน้าต่าง กด {0} ค้างไว้ สะบัดเมาส์ไปทางจอปลายทางแล้วปล่อย</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>ปุ่มเมาส์ขวา</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>ปุ่มเมาส์กลาง</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>จอ {0} มี {1} หน้าต่าง คลิกเพื่อดูรายการ</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>คลิกจอเพื่อดูหน้าต่าง</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>กลับไปที่ภาพรวม</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>การทำงาน</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>ปุ่มลัด</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>ท่าทางเมาส์</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>ท่าทางเท่านั้น</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>เพิ่มท่าทางเมาส์ให้ “ส่งตามทิศทาง” เพื่อย้ายหน้าต่างได้โดยตรง</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>เพิ่ม</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>หน้าต่าง {0} บาน</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>อีก {0} แอป</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>ดูทั้งหมด</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>แอปที่ไม่รู้จัก</value></data>
 </root>

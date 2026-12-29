@@ -7,6 +7,8 @@
          命名空间换了。原包停更在 2024-10（2.0.1 在 net10 下仍能跑，所以这不是修 bug，是别把新代码
          压在停更包上）；继任包持续更新并明确列出 net10.0-windows 支持。 -->
     <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="TaskScheduler" Version="2.12.2" />
+    <EmbeddedResource Include="Resources\WpfDesktopStartup.LICENSE.txt" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
   <PropertyGroup>
@@ -15,6 +17,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <StartupObject>WindowShuttle.App.Program</StartupObject>
     <RootNamespace>WindowShuttle.App</RootNamespace>
     <AssemblyName>WindowShuttle</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>

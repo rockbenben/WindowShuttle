@@ -5,6 +5,16 @@ namespace WindowShuttle.Core.Tests;
 
 public class CliParserTests
 {
+    [Fact]
+    public void Query_session_requires_stdio_and_is_never_a_tray_action()
+    {
+        Assert.True(CliParser.IsQuerySession(["SERVE", "--stdio"]));
+        Assert.False(CliParser.IsQuerySession(["serve"]));
+        Assert.False(CliParser.IsQuerySession(["serve", "--stdio", "undo"]));
+        Assert.False(CliParser.IsQuerySession(["serve", "--other"]));
+        Assert.Null(CliParser.Parse(["serve", "--stdio"]));
+    }
+
     [Theory]
     [InlineData("swap", WindowShuttleAction.Swap)]
     [InlineData("swap-top", WindowShuttleAction.SwapTop)]
@@ -64,8 +74,12 @@ public class CliParserTests
             .Where(c => c != "usage")
             .ToList();
         Assert.NotEmpty(advertised);                       // 正则失配就该红，而不是"零条命令全部通过"
-        Assert.All(advertised, c => Assert.True(CliParser.Parse([c]) is not null,
-            $"帮助里写着 `{c}`，但解析器不认识它"));
+        Assert.Contains("  serve --stdio ", CliParser.Usage);
+        Assert.All(advertised, c =>
+        {
+            bool valid = c == "serve" ? CliParser.IsQuerySession([c, "--stdio"]) : CliParser.Parse([c]) is not null;
+            Assert.True(valid, $"帮助里写着 `{c}`，但解析器不认识它");
+        });
     }
 
     /// <summary>反过来：解析器认的每个动作也都要在帮助里露面，否则那条命令只有读源码才发现得了。</summary>

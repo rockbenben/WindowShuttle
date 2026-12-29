@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Deze sneltoets is in gebruik door een ander programma</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Niet toegewezen</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Een richting kun je alleen vegen — een sneltoets draagt er geen</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Druk op een toetsencombinatie — Esc annuleert</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Druk op een toetsencombinatie (een letter, een cijfer of F1–F24) — Esc annuleert</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Klik om een muisgebaar op te nemen</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Houd Ctrl, Alt of Shift ingedrukt en klik — Esc annuleert</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Monitorindeling</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Acties</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Sneltoetsen en gebaren</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Vernieuwen</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Sleep een vensteritem uit de kaart naar een andere monitor om het te verplaatsen</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Grootte en positie volgens desktop-pixelcoördinaten</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Klik op een toetsvak om een sneltoets of muisgebaar op te nemen; Delete wist het</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>De schermen volgen de bureaubladindeling. De kaartbreedte past zich aan het aantal vensters aan.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Klik op een vak om op te nemen, Delete om te wissen</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Cursor</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Druk op Enter om dit venster naar voren te halen</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Er is iets misgegaan bij de laatste stap. De app draait nog; details zijn weggeschreven naar crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>Opstartinstellingen konden niet worden gewijzigd: {0}. Details: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Opstarten herstellen</value></data>
+  <data name="Settings_Windows"><value>Venstergedrag</value></data>
+  <data name="Settings_StartupAndTray"><value>Opstarten en systeemvak</value></data>
+  <data name="Map_Search"><value>Venster zoeken</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F om te zoeken, Enter voor het eerste resultaat, Esc om te wissen</value></data>
+  <data name="Map_DropHere"><value>Hier neerzetten</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Wijs het venster aan, houd {0} ingedrukt, beweeg de muis snel naar het doelscherm en laat los.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Rechtermuisknop</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Middelste muisknop</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Scherm {0} · Aantal vensters: {1}. Klik voor de lijst</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Klik op een scherm om de vensters te zien</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>Terug naar overzicht</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Actie</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Sneltoets</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Muisgebaar</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Alleen gebaren</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Voeg een muisgebaar toe aan ‘Per richting sturen’ om vensters direct te verplaatsen.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Toevoegen</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Vensters {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>Overige apps: {0}</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Alles bekijken</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>Onbekende app</value></data>
 </root>

@@ -10,10 +10,10 @@ namespace WindowShuttle.App;
 /// <see cref="Apply"/> from <c>ApplicationThemeManager.Changed</c>.
 ///
 /// Deliberately plain static fields, not a ResourceDictionary/DynamicResource: MainWindowBoundsTests
-/// and friends construct a real MainWindow with no System.Windows.Application running at all (see
-/// MainWindowWpfCollection's doc comment — the test host is a bare xunit executable, not WindowShuttle.exe,
-/// so App.xaml never runs and Application.Current is null there). A DynamicResource lookup against
-/// Application.Resources would silently no-op in that context; these fields don't depend on it. Every
+/// and friends construct a real MainWindow on the test host's own bare Application (see
+/// MainWindowWpfCollection's doc comment — it is a bare xunit executable, so WindowShuttle's App.xaml
+/// never runs and only WPF-UI's two dictionaries are merged there). A DynamicResource lookup would
+/// find nothing for this palette in that context; these fields don't depend on it. Every
 /// brush is Frozen — a frozen Freezable has no dispatcher-thread affinity, so any STA thread (including
 /// the Gate-serialized test threads) can read the same instance safely, same discipline the
 /// pre-migration static brushes already used.
@@ -75,7 +75,6 @@ public static class AppTheme
     public static LinearGradientBrush KeycapBg { get; private set; } = null!;
     public static SolidColorBrush KeycapBorder { get; private set; } = null!;
     public static SolidColorBrush HoverBrush { get; private set; } = null!;
-    public static SolidColorBrush ChipBg { get; private set; } = null!;
     public static SolidColorBrush ChipBorder { get; private set; } = null!;
 
     public static SolidColorBrush ConflictBg { get; private set; } = null!;
@@ -148,7 +147,6 @@ public static class AppTheme
 
         BeamColor = Beam.Color;
         LiveColor = Live.Color;
-        ChipBg = F("#38000000");   // recessed-chip scrim: stays black in both themes, same convention as an inset shadow
         ChipBorder = Tint(Ink, 0x14);
         PrimaryEdgeBrush = LerpBrush(Edge.Color, Beam.Color, 0.42);
         CapHoverEdgeBrush = LerpBrush(Edge.Color, Live.Color, 0.5);
@@ -158,7 +156,7 @@ public static class AppTheme
 
         // WPF-UI 自己那些控件（复选框、下拉框、焦点框）画"选中/激活"用的是**强调色**，而这个应用
         // 从没设过它——于是它跟随系统，在作者机器上是灰的：实测勾选框填 #3E3E3E、对钩 #6A6A6A，
-        // 两者对比 1.6:1，"开着"和"关着"的差别几乎只剩"有没有一块灰"。设置条那排开关是这扇窗里
+        // 两者对比 1.6:1，"开着"和"关着"的差别几乎只剩"有没有一块灰"。设置面板里的开关是这扇窗里
         // 唯一的状态显示，看不出状态就等于没显示。
         //
         // 接的是应用自己的 Live，不是另挑一个蓝：键帽描边、光标所在屏的卡片和徽章用的就是它。
@@ -168,7 +166,7 @@ public static class AppTheme
         // 主题已经换完，而 Live 的取值本身就分明暗两套。
         // **不接管系统强调色。** 这里曾经有一句
         //     ApplicationAccentColorManager.Apply(Live.Color, …)
-        // 用意是设置栏那排复选框：勾上和没勾上原来只差一块灰（对比 1.6:1），看不出状态。
+        // 用意是设置面板里的复选框：勾上和没勾上原来只差一块灰（对比 1.6:1），看不出状态。
         //
         // 但它是全局的，副作用远超那排复选框——实测隔离过：**整扇窗被围了一圈 2px 的亮蓝**。
         // 采样：接管时窗口边缘 #6FC3F7（正是 Live），停掉之后变成 #3F3F3F，而那正是这台机器注册表里的

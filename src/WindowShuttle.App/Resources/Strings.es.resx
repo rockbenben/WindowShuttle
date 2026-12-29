@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>Este atajo lo usa otro programa</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>Sin asignar</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>Una dirección solo se puede trazar; un atajo no puede llevarla</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>Pulsa una combinación de teclas — Esc cancela</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>Pulsa una combinación de teclas (una letra, un dígito o F1–F24) — Esc cancela</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>Clic para grabar un gesto de ratón</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Mantén Ctrl, Alt o Shift y haz clic — Esc cancela</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>Disposición de monitores</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>Acciones</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>Atajos y gestos</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>Actualizar</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>Arrastra un elemento de ventana del mapa a otro monitor para moverla</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Tamaños y posiciones según los píxeles del escritorio</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>Haz clic en una casilla para grabar un atajo o un gesto de ratón; Supr la borra</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>Las pantallas siguen la disposición del escritorio. El ancho de las tarjetas se adapta al número de ventanas.</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>Haz clic en una casilla para grabar y pulsa Supr para borrar</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>Cursor</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>Pulsa Enter para traer esta ventana al frente</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>Se produjo un error en el último paso. La aplicación sigue en marcha; los detalles se escribieron en crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>No se pudo cambiar el inicio: {0}. Detalles: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>Reparar inicio</value></data>
+  <data name="Settings_Windows"><value>Comportamiento de ventanas</value></data>
+  <data name="Settings_StartupAndTray"><value>Inicio y bandeja</value></data>
+  <data name="Map_Search"><value>Buscar ventana</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F para buscar, Intro para ir al primer resultado, Esc para borrar</value></data>
+  <data name="Map_DropHere"><value>Soltar aquí</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>Apunta a la ventana, mantén pulsado {0}, mueve el ratón rápido hacia la pantalla de destino y suelta.</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>Botón derecho</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>Botón central</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>Pantalla {0} · Ventanas abiertas: {1}. Haz clic para ver la lista</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>Haz clic en una pantalla para ver sus ventanas</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>Volver a la vista general</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>Acción</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>Atajo de teclado</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>Gesto del ratón</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>Solo gestos</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>Asigna un gesto del ratón a «Enviar por dirección» para mover ventanas directamente.</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>Añadir</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>Ventanas {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>Más aplicaciones: {0}</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>Ver todo</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>Aplicación desconocida</value></data>
 </root>

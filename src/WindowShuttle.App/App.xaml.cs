@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using WindowShuttle.App.I18n;
@@ -19,7 +18,7 @@ public partial class App : Application
     public static CommandRouter Router { get; } = new();
     public static nint SinkHwnd { get; private set; }
 
-    /// <summary>OnStartup 一路走到底、真的进了托盘常驻模式才为 true。自查、CLI 一次性执行、
+    /// <summary>OnStartup 一路走到底、真的进了托盘常驻模式才为 true。自查、单次识别屏幕、
     /// 投递给驻留实例后退出这几条路径全都提前 return，于是保持 false——见 App.Crash.cs 里
     /// DispatcherUnhandledException 的注释：那些路径上"救回来"等于让进程永远挂住。</summary>
     private static bool _resident;
@@ -50,15 +49,64 @@ public partial class App : Application
     public void EndChordCapture() => _mouseChords?.EndCapture(Cfg);
 
 
-    [DllImport("kernel32.dll")] private static extern bool AttachConsole(int pid);
+    internal bool IdentifyOnly { get; init; }
 
+    // Both paths must acquire the same mutex before acting. A failed relay must never replay a move.
+    private static int? TryRelay(string[] args, bool startHidden)
+    {
+        _mutex = new Mutex(true, @"Local\WindowShuttle.SingleInstance", out bool isFirst);
+        return isFirst ? null : RelayToInstance(_mutex, () => FindWindowW(null, SinkTitle), args, startHidden);
+    }
+
+    internal static int? RelayToInstance(Mutex mutex, Func<nint> findSink, string[] args, bool startHidden)
+    {
+        var ready = AwaitInstance(mutex, findSink, TimeSpan.FromSeconds(5));
+        if (ready.Sink == 0) return ready.Acquired ? null : 3;
+        if (startHidden && args.Length == 0) return 0;
+        return SendCommand(ready.Sink, args.Length > 0 ? string.Join(' ', args) : "show");
+    }
+
+    internal static int RunCommand(CliCommand command, string[] args)
+    {
+        try
+        {
+            if (TryRelay(args, false) is int code) return code;
+            Cfg = SettingsStore.Load(SettingsStore.DefaultPath);
+            Strings.ApplyCulture(Cfg.Language);
+            return ReportCommandResult(Router.Execute(command.Action, command.ToMonitor));
+        }
+        finally { _mutex?.Dispose(); }
+    }
+
+    internal static int ReportCommandResult(ExecResult result)
+    {
+        // A caller may close its pipe after the move. Returning an error could prompt a second swap or undo.
+        try
+        {
+            if (result.ExitCode == 3) Console.Error.WriteLine("error: command failed; see crash.log");
+            else Console.WriteLine(Describe(result));
+        }
+        catch (Exception ex) { Log("CLI output", ex); }
+        return result.ExitCode;
+    }
+
+    internal static int ReportCommandError(Exception ex, string? message = null)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        Log("CLI", ex);
+        try { Console.Error.WriteLine($"error: {message ?? ex.Message}"); }
+        catch (Exception outputError) when (outputError is IOException or ObjectDisposedException)
+        {
+            Log("CLI stderr", outputError);
+        }
+        return 3;
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        HookCrashHandlers();                           // 第一件事：之后每一步抛的异常都要有地方记
-        // 首次运行的判据要在 Load 之前取：Load 不写盘，但后面首启初始化会写一份出来当"来过了"的戳。
-        bool firstRun = !File.Exists(SettingsStore.DefaultPath);
+        SettingsStore.IsolateSelfCheckHome(e.Args);
+        HookCrashHandlers();                           // 隔离自查日志后，尽早记录异常
         Cfg = SettingsStore.Load(SettingsStore.DefaultPath);
         Strings.ApplyCulture(Cfg.Language);            // 必须在建任何窗口之前（§12）
         // RTL **不能**走 FlowDirectionProperty.OverrideMetadata(typeof(Window), ...)。
@@ -82,106 +130,26 @@ public partial class App : Application
             (theme, _) => AppTheme.Apply(theme == Wpf.Ui.Appearance.ApplicationTheme.Dark);
         Wpf.Ui.Appearance.ApplicationThemeManager.ApplySystemTheme();
 
-        // --tray：只有开机自启那条注册表项会带它（见 StartupRegistration）。手动双击 exe 的人
+        // --tray：只有开机自启那条注册表项会带它。手动双击 exe 的人
         // 期待的是"看见这个程序"，而不是它悄悄躲进托盘——那读起来就是"打开了却自己最小化"。
         // 开机自启则相反：谁也不想每次开机被一扇窗糊脸。用一个参数把这两种意图分开。
         // 先剥掉它再交给 CliParser：它不是命令，留着会被当成乱参数打用法退出码 3。
         bool startHidden = e.Args.Contains("--tray");
         var args = e.Args.Where(a => a != "--tray").ToArray();
-        if (args.Length > 0) AttachConsole(-1);        // WinExe 默认没控制台（§2.3）
-
-        // --help 是提问，不是打错命令——Usage 走 stdout、退出码 0，
-        // 排在 AttachConsole 之后（不然输出去了一个没人看得见的管道里），
-        // 排在乱参数分支之前（不然它拿的是和真错误同一个 3）。
-        if (CliParser.IsHelp(args))
-        {
-            Console.WriteLine(CliParser.Usage);
-            Shutdown(0);
-            return;
-        }
-
         // 自查开关必须排在单实例互斥体之前：托盘里正在用的实例照常工作，检查进程自己开自己关。
         // 排在之后的话，第二个实例会走 IPC 分流把命令投递给驻留实例，自查就永远跑不起来。
         if (args.Contains("--smoke")) { RunSmoke(); return; }
         if (args.Contains("--shots")) { RunShots(args); return; }
 
-        var cmd = args.Length > 0 ? CliParser.Parse(args) : null;
-        if (args.Length > 0 && cmd is null)            // 乱参数：打用法，退出码 3
+        if (TryRelay(args, startHidden) is int code) { Shutdown(code); return; }
+        if (IdentifyOnly)
         {
-            Console.Error.WriteLine(CliParser.Usage);
-            Shutdown(3);
+            try { OverlayWindow.ShowAll(); }
+            catch (Exception ex) { Shutdown(ReportCommandError(ex)); }
             return;
         }
 
-        // §own-decision：CliParser 不校验 --to（它没有屏幕列表）；这里是唯一有实时屏幕列表的地方。
-        // 校验放在 IPC 分流之前——不管有没有驻留实例，同一条命令的退出码必须一致，
-        // 且只有本进程自己的控制台能把出错信息打给调用脚本看（WM_COPYDATA 只能回传一个整数）。
-        if (cmd is { ToMonitor: int target })          // swap/to-next 的 --to（CliParser 只对这两个放行）
-        {
-            var monitors = MonitorProbe.GetMonitors();
-            // --to 收的是**排列位次**（从左到右，1 起），跟界面上和 `list` 的 position 一致，
-            // 不是 Windows 的显示设备编号——后者跟屏幕摆在哪儿无关，两套并存必然有人踩错。
-            if (SwapPlanner.AtPosition(monitors, target) is null)
-            {
-                var valid = string.Join(", ", Enumerable.Range(1, monitors.Count));
-                Console.Error.WriteLine($"error: no monitor at position {target}; valid positions: {valid}");
-                Shutdown(3);
-                return;
-            }
-        }
-
-        // ① list：只读，永远本进程直出，不做 IPC（§2.3）
-        if (cmd?.Action == WindowShuttleAction.List)
-        {
-            Console.WriteLine(CommandRouter.ListJson());
-            Shutdown(0);
-            return;
-        }
-
-        // ② 驻留实例已在运行：投递（有命令）或唤起主窗口（无命令）后退出
-        _mutex = new Mutex(true, @"Local\WindowShuttle.SingleInstance", out bool isFirst);
-        if (!isFirst)
-        {
-            var ready = AwaitInstance(_mutex, () => FindWindowW(null, SinkTitle), TimeSpan.FromSeconds(5));
-            if (ready.Sink != 0)
-            {
-                if (startHidden && args.Length == 0) { Shutdown(0); return; }
-                Shutdown(SendCommand(ready.Sink, args.Length > 0 ? string.Join(' ', args) : "show"));
-                return;
-            }
-            if (!ready.Acquired) { Shutdown(3); return; }
-        }
-
-        // ③ 有命令、无驻留：一次性执行后退出，不进托盘（§2.3）
-        if (cmd is not null)
-        {
-            try
-            {
-                if (cmd.Action == WindowShuttleAction.Identify)
-                {
-                    OverlayWindow.ShowAll();            // Task 13；浮层走完（≈2.4s，见 OverlayWindow 的时序常量）后自行 Shutdown(0)
-                    return;
-                }
-                var r = Router.Execute(cmd.Action, cmd.ToMonitor);
-                if (r.ExitCode == 3) Console.Error.WriteLine("error: command failed; see crash.log");
-                else Console.WriteLine(Describe(r));
-                Shutdown(r.ExitCode);
-            }
-            catch (Exception ex)
-            {
-                // BCL 异常消息按 CurrentUICulture 生成；CLI 输出恒英文（§12），读消息前先切回不变文化。
-                CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-                Console.Error.WriteLine($"error: {ex.Message}");
-                Shutdown(3);
-            }
-            return;
-        }
-
-        // ④ 驻留模式：托盘常驻；手动启动时把主窗口摆出来，只有开机自启（--tray）才不打扰
-        // 自启项的内容体检，放在这里而不是等用户去动复选框：升级和"把 exe 挪个地方"这两件事都不会
-        // 经过设置页，而它们都会让那一行失效或行为倒退（见 RepairRunValue）。一次注册表读取，
-        // 不存在就立刻返回，不会替没开自启的人开自启。
-        StartupRegistration.RepairRunValue();
+        // 驻留模式：托盘常驻；手动启动时把主窗口摆出来，只有开机自启（--tray）才不打扰
         CreateSink();
         _hotkeys = new HotkeyService(SinkHwnd, _sink!);
         _hotkeys.Pressed += a => RunBound(a, fromMouseGesture: false);
@@ -224,23 +192,9 @@ public partial class App : Application
 
         // 开机检查更新：**默认关**，也是本程序唯一会联网的行为。开启后每次启动问一次 GitHub
         // 有没有新版本；有就把自包含的那份 zip 下载下来、核对发布页附的 SHA-256，再解压到
-        // %LOCALAPPDATA%\WindowShuttle\Updates\<版本>\，然后说一声新程序在哪。
+        // %LOCALAPPDATA%\WindowShuttle\Updates\<架构>\<版本>\（x64 或 arm64），然后说一声新程序在哪。
         // 一次性的 CLI 执行到不了这里（那段路在前面就 return 了），那些活儿活不过一次检查。
         if (Cfg.CheckUpdates) _ = CheckForUpdatesOnStartup();
-
-        // ── 首次运行：只开普通自启，不碰提权那一档 ─────────────────────────────────────────
-        // 常驻型工具不自启等于每次开机都少一半功能，所以首启把「开机自启」勾上。
-        // 不在首启请求提权：提权买到的只是"管理员程序的窗口搬得动 / 它们占前台时手势不死"两件事，
-        // 撞不到这两条的人不必先付一次 UAC——一个未签名的 exe 先被 SmartScreen 拦、紧接着又被
-        // UAC 拦，是对陌生小工具最重的劝退组合。真撞上时应用会自己说：搬不动与手势失灵那两张
-        // 提示卡都可点，托盘菜单里也常驻「以管理员身份重启」；想让它长期生效，再来勾设置条那一格。
-        // 注册这件事本身交给 EnableStartupOnFirstRun：那里是互斥与 UAC 回滚的唯一实现，
-        // 界面才不会跟系统状态脱节。窗口没起来（手工跑 --tray 的全新安装）就整个跳过，连"来过了"的戳都不盖。
-        if (firstRun && _main is not null)
-        {
-            _ = _main.EnableStartupOnFirstRun();
-            SettingsStore.Save(SettingsStore.DefaultPath, Cfg);     // 盖"来过了"的戳，下次启动不再是首启
-        }
     }
 
     internal static (bool Acquired, nint Sink) AwaitInstance(Mutex mutex, Func<nint> findSink, TimeSpan timeout)
@@ -267,7 +221,11 @@ public partial class App : Application
     {
         var outcome = await UpdateService.RunAsync(WindowShuttle.App.MainWindow.AppVersion());
         if (outcome.Status != UpdateStatus.Ready) return;
-        NotificationOverlay.Show(Strings.Lf("Update_Ready", outcome.Version ?? "", outcome.ExePath ?? ""));
+        // 跟手动检查同一张卡、同一个出路：文案说的是"新程序在哪个文件夹"，那就得能点开它。
+        // 开机这条路径以前只弹一张不可点的卡，同一句话在两个入口上的行为不一样。
+        NotificationOverlay.Show(Strings.Lf("Update_Ready", outcome.Version ?? "", outcome.ExePath ?? ""),
+            actionable: true, isError: false,
+            onClick: () => WindowShuttle.App.MainWindow.OpenFolder(outcome.ExePath));
     }
 
     /// <summary>拔屏救援：显示器增减/换分辨率时驱动会连发好几次 DisplaySettingsChanged（逐屏重配），
@@ -366,10 +324,13 @@ public partial class App : Application
         // Closed（不是 Closing）才是窗口真正没了的时刻，在这里清空缓存，下次 ShowMain 会造一扇新的。
         if (_main is null)
         {
-            _main = new MainWindow();
+            _main = new MainWindow(inspectStartup: true);
             _main.Closed += (_, _) => _main = null;
         }
         _main.Show();
+        // 从托盘叫出来时窗口可能还停在上一次的最小化态：Show()/Activate() 只让它可见、可激活，
+        // 不会自己从最小化回来，用户看到的是任务栏按钮亮了一下而窗口没出来。
+        if (_main.WindowState == WindowState.Minimized) _main.WindowState = WindowState.Normal;
         _main.Activate();
     }
 

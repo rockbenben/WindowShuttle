@@ -17,6 +17,10 @@ namespace WindowShuttle.App;
 public partial class ConfirmDialog : Window
 {
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    /// <summary>Win10 认的旧编号，理由见 MainWindow 里同一对常量：20 在 Win10 上被静默忽略，
+    /// 而这扇框用的是**原生标题栏**，漏掉它就成了深色内容顶一条白条。</summary>
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10 = 19;
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
 
@@ -37,7 +41,9 @@ public partial class ConfirmDialog : Window
         {
             var h = new WindowInteropHelper(this).Handle;
             int dark = AppTheme.IsDark ? 1 : 0;
-            DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            int hr = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+            if (hr != 0)
+                DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10, ref dark, sizeof(int));
             CapHeightToThisMonitor(h);
         };
     }
@@ -127,6 +133,10 @@ public partial class ConfirmDialog : Window
         {
             Owner = owner,
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            // 有 owner 的是普通工具对话框，不进任务栏（XAML 里的默认值）。没有 owner 的那条路是
+            // 托盘/提示卡触发的提权确认：它不在任何窗口的可视树里，ShowDialog 若被前台激活限制挡住了，
+            // 用户得有任务栏按钮把它捞回来，否则对话框就躲在别的窗口后面、没有任何入口。
+            ShowInTaskbar = owner is null,
         };
         return dlg.ShowDialog() == true;
     }

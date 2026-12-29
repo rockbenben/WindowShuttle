@@ -14,7 +14,7 @@ public class MouseChordServiceTests
         var svc = new MouseChordService(Dispatcher.CurrentDispatcher);
         try
         {
-            // 显式造一份全空的表，不要用 DefaultMouseChords()——出厂现在默认绑三个手势了，
+            // 显式造一份全空的表，不要用 DefaultMouseChords()——出厂现在默认绑四个手势了，
             // 拿默认值当"全空"的替身，这条测试会从"验证不装钩子"变成"验证会装钩子"，而断言还写着
             // False，等于把它翻成一条永远红的（或者更糟：改了断言之后永远绿而什么也没验）。
             var empty = SettingsStore.DefaultMouseChords().ToDictionary(kv => kv.Key, _ => "");
@@ -29,7 +29,7 @@ public class MouseChordServiceTests
         var svc = new MouseChordService(Dispatcher.CurrentDispatcher);
         try
         {
-            // 同上：先清空再只放一条坏的，否则出厂那三个合法手势会让钩子照常装上。
+            // 同上：先清空再只放一条坏的，否则出厂那四个合法手势会让钩子照常装上。
             var chords = SettingsStore.DefaultMouseChords().ToDictionary(kv => kv.Key, _ => "");
             chords["ToPrimary"] = "garbage";           // 手改坏了的配置——解析不出手势，等同未绑定
             svc.Apply(new Settings { MouseChords = chords });

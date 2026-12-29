@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>यह शॉर्टकट किसी और प्रोग्राम के पास है</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>असाइन नहीं</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>दिशा केवल खींचकर दी जा सकती है — शॉर्टकट दिशा नहीं ले जाता</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>कुंजी संयोजन दबाएँ — Esc से रद्द करें</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>कुंजी संयोजन दबाएँ (कोई अक्षर, अंक या F1–F24) — Esc से रद्द करें</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>माउस जेस्चर रिकॉर्ड करने के लिए क्लिक करें</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>Ctrl / Alt / Shift दबाए रखकर क्लिक करें — Esc से रद्द करें</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>मॉनिटर लेआउट</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>क्रियाएँ</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>शॉर्टकट और जेस्चर</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>ताज़ा करें</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>मानचित्र में विंडो आइटम को दूसरे मॉनिटर पर खींचकर ले जाएँ</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>डेस्कटॉप पिक्सेल निर्देशांकों में आकार और स्थान</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>शॉर्टकट या माउस जेस्चर रिकॉर्ड करने के लिए कुंजी खाने पर क्लिक करें; Delete से हटाएँ</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>स्क्रीन डेस्कटॉप के क्रम में दिखती हैं। कार्ड की चौड़ाई विंडो की संख्या के अनुसार बदलती है।</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>रिकॉर्ड करने के लिए खाने पर क्लिक करें, हटाने के लिए Delete दबाएँ</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>कर्सर</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>इस विंडो को सामने लाने के लिए Enter दबाएँ</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>पिछले चरण में कुछ गड़बड़ हुई। ऐप अभी भी चल रहा है; विवरण crash.log में लिखा गया है</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>स्टार्टअप सेटिंग बदल नहीं सके: {0}। विवरण: %APPDATA%\WindowShuttle\crash.log.</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>स्टार्टअप ठीक करें</value></data>
+  <data name="Settings_Windows"><value>विंडो का व्यवहार</value></data>
+  <data name="Settings_StartupAndTray"><value>स्टार्टअप और सिस्टम ट्रे</value></data>
+  <data name="Map_Search"><value>विंडो खोजें</value></data>
+  <data name="Map_SearchTip"><value>खोजने के लिए Ctrl+F, पहले परिणाम पर जाने के लिए Enter, साफ़ करने के लिए Esc</value></data>
+  <data name="Map_DropHere"><value>यहाँ छोड़ें</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>विंडो पर माउस ले जाएँ, {0} दबाए रखें, माउस को उस स्क्रीन की ओर तेज़ी से घुमाएँ जहाँ विंडो भेजनी है, फिर छोड़ें।</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>माउस का दायाँ बटन</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>माउस का बीच वाला बटन</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>स्क्रीन {0}, कुल विंडो {1}। सूची देखने के लिए क्लिक करें</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>विंडो देखने के लिए स्क्रीन पर क्लिक करें</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>अवलोकन पर लौटें</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>कार्रवाई</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>कीबोर्ड शॉर्टकट</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>माउस जेस्चर</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>केवल जेस्चर</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>विंडो सीधे ले जाने के लिए “दिशा से भेजें” में माउस जेस्चर जोड़ें।</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>जोड़ें</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>विंडो {0}</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>{0} और ऐप</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>सभी देखें</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>अज्ञात ऐप</value></data>
 </root>

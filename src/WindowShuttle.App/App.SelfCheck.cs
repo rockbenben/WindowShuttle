@@ -93,9 +93,8 @@ public partial class App
                 ("1366x768", 1120, 680),   // 最常见的廉价笔记本
                 ("1080p150", 1120, 632),   // 15" 1080p 按 Windows 推荐的 150%：最矮的一档
                 // 默认尺寸：引常量而不是抄一份字面量（全限定——App 继承自 Application，
-                // 裸写 MainWindow 会解析成 Application.MainWindow 那个实例属性）。抄的那份在动作清单变短、DefaultHeightDip
-                // 从 900 调到 720 之后仍然是 900——这一档本该盯着"默认打开长什么样"，却在盯一个
-                // 应用早已不用的尺寸，绿着但验的是别的东西。
+                // 裸写 MainWindow 会解析成 Application.MainWindow 那个实例属性）。这一档必须跟着默认值
+                // 本身走：抄死的字面量会在默认尺寸调整后继续验一个过时的高度，绿着却验的是别的东西。
                 ("1080p100", WindowShuttle.App.MainWindow.DefaultWidthDip, WindowShuttle.App.MainWindow.DefaultHeightDip),
                 // 最矮、也最接近三列断点的一档。1920×1080@150%（Windows 对 15" 1080p 的推荐值，
                 // 最常见的笔记本之一）最大化后工作区就是 1280×688 DIP，动作区约 1232 —— 离
@@ -114,7 +113,7 @@ public partial class App
             //   zh-CN 文案母版，也是最短的一门——排版最宽松，最不容易暴露问题，只能当基线；
             //   en    产品的第二母语，README 首屏图用它；
             //   de    最长的拉丁文案（"Rescue off-screen windows…" 到了德语要长三成），
-            //         设置栏那排复选框和动作卡的描述会不会挤爆/截断，只有它说了算；
+            //         设置面板的复选框和动作卡的描述会不会挤爆/截断，只有它说了算；
             //   ru    西里尔字母 + 长词，跟德语一起卡住"最宽文案"这一头；
             //   ar    唯一从右向左的语言。RTL 整个活在布局里，单测最多断言到 IsRightToLeft 这个布尔值，
             //         "窗口真的翻过来了、而地图没跟着翻"只有渲染出来才看得见。
@@ -127,6 +126,7 @@ public partial class App
                     : Wpf.Ui.Appearance.ApplicationTheme.Light);
                 AppTheme.Apply(dark);
                 string tag = $"{(dark ? "dark" : "light")}-{(lang == "zh-CN" ? "zh" : lang)}";
+                if (lang == "zh-CN") SaveMapSamples(dir, tag);
                 foreach (var (name, make) in AllWindows())
                 {
                     // 主窗口按真实分辨率表定宽定高；其余窗口（确认框、通知卡）自撑尺寸，宽度由内容决定，
@@ -171,6 +171,12 @@ public partial class App
                         if (width is double fixedWidth) { w.Width = fixedWidth; w.Height = height; }
                         w.UpdateLayout();
                         Save(w, Path.Combine(dir, $"{name}-{tag}-{label}.png"));
+                        if (label == "min" && w is WindowShuttle.App.MainWindow main)
+                        {
+                            main.SettingsToggle.IsChecked = true;
+                            main.UpdateLayout();
+                            Save(main, Path.Combine(dir, $"settings-{tag}-{label}.png"));
+                        }
                         w.Close();
                     }
                     }
@@ -178,13 +184,14 @@ public partial class App
                 }
             }
             // ── 屏数这一维：地图是按显示器数量和摆位画出来的，而上面每一张图都只有开发者这台机器
-            //    的那一套屏。2/4/5/6 屏长什么样，在加这一段之前一次都没被渲染过——卡片压到多窄就
+            //    的那一套屏。2/4/6 屏长什么样，在加这一段之前一次都没被渲染过——卡片压到多窄就
             //    放不下"2560 × 1440"、上下两排的桌面会不会挤成一条，全靠想象。而地图正是这扇窗的
             //    核心内容。
             //
-            //    摆法取真实会遇到的，不是随手编的数字：双屏一左一右、四屏 2×2、五屏一字排开
-            //    （监控/交易台）、六屏 3×2。语言只跑中文和德语两门——几何是这一维要验的东西，
-            //    而德语负责回答"最长的文案在最窄的卡片里会怎样"。
+            //    摆法取真实会遇到的，不是随手编的数字：双屏一左一右、四屏与六屏一字排开（后者
+            //    再分等宽和混合 DPI 两版），外加竖屏、带鱼屏、3×2 两排这几种变体（逐条理由见
+            //    FakeMonitorSets）。语言只跑中文和德语两门——几何是这一维要验的东西，而德语负责
+            //    回答"最长的文案在最窄的卡片里会怎样"。
             foreach (var (label, mons) in FakeMonitorSets())
             foreach (string lang in new[] { "zh-CN", "de" })
             {
@@ -217,6 +224,59 @@ public partial class App
         }
     }
 
+    // Same uneven workload on every machine, independent of the user's current windows.
+    private static void SaveMapSamples(string dir, string tag)
+    {
+        var displays = new List<MonitorInfo>
+        {
+            Mon(2, -2560, 0, 2560, 1440), Mon(1, 0, 0, 3840, 2160, primary: true, dpi: 1.5),
+            Mon(3, 3840, 0, 1920, 1080),
+        };
+        string[][] titles =
+        [
+            ["Brief.docx", "Research | Edge", "Design review", "Budget.xlsx", "Inbox | Outlook", "Calendar",
+             "Roadmap.pdf", "Launch checklist", "Presentation.pptx", "Meeting notes", "Downloads", "Team chat"],
+            ["Dashboard | Edge", "Weekly report.xlsx", "Design handoff"],
+            ["Terminal", "MainWindow.xaml", "Build output", "Design tokens", "Pull requests", "Logs", "Settings.json"],
+        ];
+        var windows = new List<WindowFacts>();
+        for (int i = 0; i < displays.Count; i++)
+        {
+            var rect = displays[i].WorkArea;
+            foreach (var title in titles[i])
+                windows.Add(new(windows.Count + 1, title, "Sample", true, false, false, false, false, false,
+                    true, ShowState.Normal, rect, rect, windows.Count));
+        }
+        MonitorProbe.Override = displays;
+        try
+        {
+            var w = new WindowShuttle.App.MainWindow();
+            Park(w);
+            w.Show();
+            w.UpdateLayout();
+            // Use local Windows binaries for repeatable app identities without starting any of them.
+            string[] programs = ["notepad.exe", "cmd.exe", "Taskmgr.exe", "mmc.exe", "charmap.exe"];
+            var samples = windows.ToDictionary(win => win.Hwnd, win =>
+                Path.Combine(Environment.SystemDirectory, programs[win.ZOrder % programs.Length]));
+            w.RenderMap(windows, samples);
+            w.UpdateLayout();
+            Save(w, Path.Combine(dir, $"overview-{tag}.png"));
+            w.WindowsExpanded = true;
+            w.UpdateLayout();
+            w.RenderMap(windows);
+            w.UpdateLayout();
+            Save(w, Path.Combine(dir, $"map-{tag}.png"));
+            w.WindowSearch.Text = "design";
+            w.UpdateLayout();
+            Save(w, Path.Combine(dir, $"search-{tag}.png"));
+            w.ShowDropTarget(w.LayoutCanvas.Children.OfType<System.Windows.Controls.Border>().Last());
+            w.UpdateLayout();
+            Save(w, Path.Combine(dir, $"drop-{tag}.png"));
+            w.Close();
+        }
+        finally { MonitorProbe.Override = null; }
+    }
+
     /// <summary>给 --shots 用的几套假显示器摆法。工作区一律比屏幕矩形矮 48px（任务栏），
     /// 跟真实桌面同形；DPI 混着给，因为混合 DPI 正是这个应用要处理的日常。</summary>
     private static IEnumerable<(string Label, List<MonitorInfo> Monitors)> FakeMonitorSets()
@@ -226,10 +286,8 @@ public partial class App
         //   2-row       最少的多屏配置，两块屏高度不同、顶部对齐（笔记本外接显示器的常态）
         //   4-row       等宽等高的一排，检查卡片均分与 chips 排布
         //   6-row       **横排的极端**：六张卡挤在一条带子里，卡片宽度掉到最小
-        //   6-row-mixed 同样六块，但 DPI 和物理尺寸都混着——地图按"观感大小"画，混合 DPI 才是它真正
-        //               要表达的东西，等宽的那一版反而掩盖了它
-        //   portrait    一块竖屏夹在中间（旋转过的副屏很常见）。带子的高度由桌面长宽比算出来，
-        //               竖屏会把桌面"变高"，这是唯一能把带子撑到上限的横排布局
+        //   6-row-mixed 同样六块，但 DPI 和物理尺寸都混着，验证等高卡片中的不同规格。
+        //   portrait    一块竖屏夹在中间，卡片须保留上下错位。
         //   ultrawide   带鱼屏 + 小屏：单块屏宽到 5120 时，其余卡片会被压到多窄
         // 另留一条 6-grid 作参照——两排桌面的编号是按列走的（见 SwapPlanner.ByPosition），
         // 那是已知的、待决定的问题，留一张图在这儿，讨论时有据可依。
@@ -286,13 +344,16 @@ public partial class App
     /// 用一个真的 <see cref="TrayService"/> 而不是裸 TaskbarIcon：要验的就是产品那条路径本身。</summary>
     private static void CheckTrayIcon()
     {
-        var tray = new TrayService(Router, openMain: () => { }, exit: () => { });
+        bool verifyShellTray = Environment.GetEnvironmentVariable("WPF_SMOKE_NO_TRAY") != "1";
+        var tray = new TrayService(Router, openMain: () => { }, exit: () => { }, registerIcon: verifyShellTray);
         try
         {
             // 仅在当前桌面存在真实任务栏时断言已挂载；在无头沙箱或会话初期的桌面（无 Shell_TrayWnd）上，
             // Shell_NotifyIcon 必然被系统拒绝。即便如此，TrayService 仍完整走完了图标资源加载、
             // 菜单构造与多语言解析的全套生产路径。
-            if (!tray.IconCreated && TrayService.HasTaskbar())
+            if (!tray.HasIconResource)
+                throw new InvalidOperationException("Tray icon resource did not resolve.");
+            if (verifyShellTray && !tray.IconCreated && TrayService.HasTaskbar())
                 throw new InvalidOperationException(
                     "托盘图标没有建起来——TaskbarIcon 不在可视树里，需要显式 ForceCreate()");
         }

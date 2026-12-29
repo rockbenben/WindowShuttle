@@ -22,6 +22,21 @@ public class ReferentTests
     private static readonly WindowFacts FocusWin = TestData.Win(2, RectPx.FromLTWH(2600, 500, 400, 300), z: 1);
     private static readonly PointPx OnCursorWin = new(2100, 200);
 
+    [Theory]
+    [InlineData(WindowShuttleAction.Swap)]
+    [InlineData(WindowShuttleAction.ToNext)]
+    public void Losing_the_requested_screen_during_relay_never_redirects_a_move(WindowShuttleAction action)
+    {
+        var third = TestData.Mon(3, 3840, 0, 1920, 1080);
+        var request = Req(action, [FocusWin], OnCursorWin, FocusWin.Hwnd) with
+        {
+            TargetPosition = 3, Monitors = [M1, M2, third]
+        };
+        Assert.Single(SwapPlanner.Plan(request).Moves);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => SwapPlanner.Plan(request with { Monitors = Both }));
+    }
+
     /// <summary>给了 referent 就搬它，哪怕光标正压在另一扇窗上。这正是键盘路径要的：
     /// 手在键盘上时，指针停在哪儿是上一次放下鼠标的残留，跟"我要搬哪扇窗"没有关系。</summary>
     [Fact] public void A_referent_wins_over_whatever_the_cursor_is_on()

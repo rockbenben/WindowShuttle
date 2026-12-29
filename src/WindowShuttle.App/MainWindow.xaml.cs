@@ -30,30 +30,7 @@ public partial class MainWindow : FluentWindow
     /// <summary>数据字：分辨率、缩放比、刷新率这类要对齐的数字。同样绝不喂中文。</summary>
     private static readonly FontFamily MonoFonts = new("Cascadia Mono, Consolas");
 
-    /// <summary>首次启动的窗口尺寸与下限，DIP。XAML 用 x:Static 引这四个常量，MainWindowBoundsTests
-    /// 也引它们——之前两边各写了一份字面量，改了 XAML 那份，测试就会继续按一个应用早已不用的尺寸
-    /// 去验"六档分辨率都放得下"，绿着但验的是别的东西。
-    ///
-    /// 高度给得比内容实际需要的多一截：默认宽度下动作区是**两列**，现在这份清单（七个固定动作：
-    /// 按方向送屏 / 撤销 / 对调最前窗口 / 整屏互换 / 送去主屏 / 全部收拢 / 送去下一块屏）就是四行卡，
-    /// 加上地图带，紧巴巴算下来
-    /// 七百出头就够，但那点余量经不起任何变化——多接一块屏、换一种更长的语言，就得开始滚动。
-    /// 首次启动那一眼要能一次看全，这是这扇窗唯一的任务。真放不下的小屏由 ComputeStartupBounds
-    /// 按工作区夹取兜底，给大了不会溢出屏幕。
-    ///
-    /// 宽高是一起定的，不能分开调。这扇窗的内容有天花板：动作卡数量封顶，地图带的高度由桌面自身的
-    /// 长宽比算出来——一排三屏的桌面"想要"的带子就是矮的，窗口再高它也不长。所以单加高度必然多出
-    /// 一片空洞（试过 960×880，多出的一百多像素全落在最后一行卡片和设置条之间，看着像没画完）。
-    ///
-    /// **别拿最大化的截图来判断这个数。** 砍掉三个动作之后，2512×1352 那张最大化的图下半空了近一半，
-    /// 照着它把 900 调到 720，默认尺寸下最后一行卡片当场被切掉——最大化时是三列三行，默认尺寸是
-    /// 两列四行，两者的高度需求根本不是一回事。要看就看 --shots 的 1080p100 那一档，它现在直接引
-    /// 这两个常量。
-    ///
-    /// 加宽才是喂得进去的那一头：带高按 cw × 长宽比 算，窗口越宽地图越高，同时动作卡也更宽。
-    /// 1120 落在两列——再宽到约 1390 才切三列（分列门槛量的是动作区自己的 1300，加上左右边距和
-    /// 滚动条约 90，见 MainWindow.Hotkeys.cs），卡片行数减少，内容反而更矮，又空出来。
-    /// 900 是配合 1120 之后内容自然长到的高度。改任何一个都要回头把另一个实测一遍。</summary>
+    /// <summary>首次启动时给地图、七行动作和侧栏留出空间。小屏由 ComputeStartupBounds 夹取。</summary>
     public const double DefaultWidthDip = 1120, DefaultHeightDip = 900;
 
     /// <summary>拖拽下限。480 不是随手挑的富余值，是被一块真实屏幕逼出来的硬下限：
@@ -61,63 +38,88 @@ public partial class MainWindow : FluentWindow
     ///
     /// 试过提到 560——理由是 480 上这扇窗怎么摆都不体面——当场被 MainWindowBoundsTests 那档
     /// "1366x768@150%" 顶回来：下限比该屏能给出的最大高度还大，Clamp 的 min 超过 max 直接抛。
-    /// 所以 480 只能留着，代价由布局那边承担：地图带让位到 MapFloorWhenCrowded，把空间让给动作卡，
-    /// 保证最矮的窗口里第一张动作卡仍然完整可见（见 MainWindow.Map.cs 那段让位逻辑）。</summary>
+    /// 小屏减少总览高度，为录制区留出至少两行。</summary>
     public const double MinWidthDip = 760, MinHeightDip = 480;
 
-    /// <summary>恢复上次尺寸的下限，比拖拽下限高——见 <see cref="ComputeStartupBounds"/> 的说明。
-    ///
-    /// 两个数的来历：860 宽是当初按"动作区还能切两列"倒推出来的窗口宽度——门槛量的是动作区自己的
-    /// 宽度，加上左右边距和滚动条约 90，所以那会儿的门槛 760 对应 860 宽。门槛后来提到 870
-    /// （见 MainWindow.Hotkeys.cs 的分列门槛，那里记着为什么提），860 宽现在落在动作区约 770 的
-    /// 位置，也就是**一列**——这两个数是一起算的，改门槛就得回头重算它。
-    /// 620 高是地图带落在它的下限 140 时，动作区还能露出三张卡的高度。低于
-    /// 任一条，这扇窗就摆不下它自己的内容，那不是一个值得在下次启动时重现的"偏好"。</summary>
+    /// <summary>恢复上次尺寸的下限，比拖拽下限高，见 ComputeStartupBounds。</summary>
     public const double RestoreMinWidthDip = 860, RestoreMinHeightDip = 620;
 
-    /// <summary>设置栏最多占窗口高度的多少，超出部分它自己滚。
-    ///
-    /// 这条是实测逼出来的，量得很具体：拖到下限 760×480 时，中文的设置栏是 119px、动作区视口 71px，
-    /// 刚够露出一张 70px 的动作卡；换成英语/德语/俄语/印尼语，同样五个复选框折成四行、设置栏涨到
-    /// 191px，动作区只剩 23px——**除中文外每一门语言，最矮的窗口里主功能面都是空的**。而中文那 71
-    /// 只比一张卡多 1px，所以只跑默认语言的测试一直是绿的（见 MainWindowCompactLayoutTests）。
-    ///
-    /// 三条路都堵死了才轮到这里：地图带此时已经让到 <see cref="MapFloorWhenCrowded"/>；
-    /// <see cref="MinHeightDip"/> 抬不了（1366×768@150% 的工作区就只有 480 DIP 高，见它的说明）；
-    /// 给动作区设 MinHeight 会让它照 MinHeight 画出去、盖在设置栏上。剩下的唯一来源就是设置栏自己。
-    ///
-    /// 0.28 是解出来的，不是拍的：480 × 0.28 = 134，比 191 少 57，正好把视口从 23 抬到 80 —— 一张
-    /// 70px 的卡加 10px 余量。而常见档位上它不生效（632 × 0.28 = 177 > 119），滚动条也就不会出现。</summary>
-    private const double FooterMaxShare = 0.28, FooterMinHeightDip = 96;
+    private const double SettingsWidth = 332, PanelGap = 20;
+    // Allow for one action column, the window margins and a vertical scrollbar.
+    private bool FitsSidebar => ActualWidth >= SettingsWidth + PanelGap + TwoColumnMinWidth / 2 + 90;
 
-    /// <summary>只在值真的变了才写：这个方法从窗口的 SizeChanged 里调，而那是在布局过程中抬起来的，
-    /// 无条件改 MaxHeight 会再抬一次同一个事件。</summary>
-    private void CapFooter()
+    private void UpdateSettingsView()
     {
-        if (!_settingsToggled) SettingsToggle.IsChecked = ActualHeight > MinHeightDip;
-        double cap = Math.Max(FooterMinHeightDip, ActualHeight * FooterMaxShare);
-        if (Math.Abs(FooterBorder.MaxHeight - cap) > 0.5) FooterBorder.MaxHeight = cap;
+        bool narrow = !FitsSidebar;
+        bool open = SettingsToggle.IsChecked == true;
+        bool replace = narrow && open;
+        if ((replace && ActionsPane.IsKeyboardFocusWithin) || (!open && SettingsBody.IsKeyboardFocusWithin))
+            SettingsToggle.Focus();
+        var workspace = replace ? Visibility.Collapsed : Visibility.Visible;
+        MapHeader.Visibility = LayoutCanvas.Visibility = ActionsPane.Visibility = ActionsHint.Visibility = workspace;
+        var back = FlowDirection == FlowDirection.RightToLeft ? SymbolRegular.ArrowRight20 : SymbolRegular.ArrowLeft20;
+        SettingsIcon.Symbol = replace ? back : SymbolRegular.Settings20;
+        PanelIndicator.Visibility = workspace;
+        ActionsTitle.Text = Strings.Get(replace ? "Settings_Title" : "Main_Actions");
+        SettingsLabel.Text = Strings.Get(replace ? "Main_Actions" : "Settings_Title");
+        System.Windows.Automation.AutomationProperties.SetName(SettingsToggle, SettingsLabel.Text);
+        PanelIndicator.Symbol = open ? SymbolRegular.Dismiss16 : SymbolRegular.ChevronDown16;
+        GestureHint.Visibility = replace || WindowsExpanded ? Visibility.Collapsed : Visibility.Visible;
+        // Leave room for two complete rows at minimum height and seven at the default size.
+        LayoutCanvas.Height = WindowsExpanded ? Math.Clamp(ActualHeight * .36, 150, 420)
+            : Math.Clamp(90 + (ActualHeight - MinHeightDip) * .38, 90, 300);
+        SettingsBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumn(SettingsBody, narrow ? 0 : 1);
+        SettingsBody.Width = narrow ? double.NaN : SettingsWidth;
+        SettingsBody.Margin = new Thickness(narrow ? 0 : PanelGap, 0, 0, 0);
+
+        // The compact page uses both columns without reparenting the controls or losing edits.
+        StartupColumn.Width = replace ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetColumn(StartupGroup, replace ? 1 : 0);
+        Grid.SetRow(StartupGroup, replace ? 0 : 1);
+        Grid.SetRowSpan(StartupGroup, replace ? 2 : 1);
+        StartupGroup.Margin = new Thickness(replace ? PanelGap : 0, 0, 0, 10);
+        Grid.SetRow(LanguageGroup, replace ? 1 : 2);
     }
 
-    // An explicit choice takes precedence over the automatic compact layout on later resizes.
-    private bool _settingsToggled;
-    private void OnSettingsToggle(object sender, RoutedEventArgs e) => _settingsToggled = true;
+    private void OnSettingsChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        UpdateSettingsView();
+    }
+
+    private void OnSettingsKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || SettingsToggle.IsChecked != true) return;
+        SettingsToggle.IsChecked = false;
+        SettingsToggle.Focus();
+        e.Handled = true;
+    }
 
     private List<MonitorInfo> _monitors = [];
     private readonly DispatcherTimer _cursorTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private readonly Dictionary<int, Border> _cards = [];
+    private readonly Dictionary<int, MonitorCard> _cards = [];
     private int _cursorMonitorIndex = -1;
     private bool _loaded;
 
-    public MainWindow()
+    public MainWindow() : this(inspectStartup: false) { }
+
+    internal MainWindow(bool inspectStartup, Func<StartupState?>? readStartup = null,
+        Func<StartupOperation, Task<StartupResult>>? changeStartup = null)
     {
+        _readStartup = readStartup ?? (() => ElevatedStartup.IsHelperPending ? null : ElevatedStartup.ReadState());
+        _changeStartup = changeStartup ?? (operation => ElevatedStartup.ChangeAsync(operation, ElevatedStartup.Options));
         InitializeComponent();
         // 排版方向逐窗口设：不能用 OverrideMetadata 一次性覆盖 typeof(Window)，
         // 那会撞坏 WPF 自己的 Window 静态构造函数（见 App.OnStartup 的注释）。
         FlowDirection = Strings.Flow;
         UpdatesMenu.ContextMenu.FlowDirection = FlowDirection;
+        // The hint shares the remaining space with localized header controls.
+        DropHint.SizeChanged += (_, e) => DropHint.Visibility =
+            e.NewSize.Width < 120 ? Visibility.Hidden : Visibility.Visible;
+        SetMapMode();
         BuildActionRows();
-        LoadToggles();
+        LoadToggles(inspectStartup);
         ApplyTheme();
         // ToolTip 第一行是语义文本（Repo_Tip），第二行是去掉协议头的 URL 备查——
         // 裸链接单独当提示是给机器看的，不是给悬停的人看的。
@@ -132,25 +134,7 @@ public partial class MainWindow : FluentWindow
         // 程序里点一下为止。
         MouseEnter += (_, _) => SyncChordCapture();
         MouseLeave += (_, _) => SyncChordCapture();
-        // 地图带的高度是按窗口高度算出来的（见 MainWindow.Map.cs 的 cap），可它此前只在**画布**尺寸
-        // 变化时才重算——而画布的高度正是那次计算写下去的，于是拖动窗口下边缘改高度时，画布尺寸
-        // 不变、事件不来、带高原样卡住。实测 1120×900 和 1120×632 两扇窗量到的带高一模一样都是
-        // 251px：在矮的那扇里它占了 40%（本该 32%），多吃的那 49px 正是动作区缺的。
-        // 宽度那条路一直是通的（改宽必然改画布宽），所以这个缺陷只在纵向出现。
-        // 必须跟 OnCanvasSized 共用同一个重入闸：DrawMonitors 内部会同步 UpdateLayout，而这个处理器
-        // 本身就是在布局过程中被抬起来的——不挡，UpdateLayout 会在嵌套布局里再抬一次同一个事件，
-        // 无限递归。实测就是 --shots 一张图都产不出来、整个进程挂死在第一扇窗上。
-        SizeChanged += (_, e) =>
-        {
-            CapFooter();
-            if (!_resizingCanvas && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 0.5) DrawMonitors();
-        };
-        // 还要盯动作区视口自己的尺寸变化。上面那条只在窗口高度变的**那一瞬**抬起来，而它是在布局
-        // 过程中抬的——此时 DrawMonitors 内部那次 UpdateLayout 是重入的、WPF 直接当空操作，于是它读到
-        // 的视口高度还是上一帧的，算出来的带高差一档就此定格，没有任何东西会再纠它（实测 760×480 下
-        // 带高停在 110、动作卡的描述那行被切掉）。视口尺寸落定时再算一次，读到的才是真值。
-        // 同样走 _resizingCanvas 闸：我们自己改带高必然会改视口，不挡就是自激。
-        ActionsScroller.SizeChanged += (_, _) => { if (!_resizingCanvas) DrawMonitors(); };
+        SizeChanged += (_, _) => { UpdateSettingsView(); ArrangeBindings(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) { Refresh(); _cursorTimer.Start(); } else _cursorTimer.Stop(); };
         // 手势录制态挂住的代价是全系统的（见 MainWindow.MouseChords.cs 的说明），所以除了键位区
         // 自己的进出，窗口一级的每一次"不再在前台"也要去重算一遍：切走、藏进托盘、被最小化。
@@ -171,11 +155,17 @@ public partial class MainWindow : FluentWindow
         // 出来，可一旦有哪条路径只翻了一边，标题就是深色底上的深色字——直接隐形。四行钉死，不赌同步。
         MonitorsTitle.Foreground = AppTheme.Ink;
         ActionsTitle.Foreground = AppTheme.Ink;
-        ActionsDivider.Background = AppTheme.Rule;      // 标题旁的装饰线，不是组件边界，走 Rule 不走 Edge
-        StartupTie.Background = AppTheme.Rule;         // 「以管理员身份」从属于「开机自启」的那条竖线，同一档
+        foreach (var panel in new[] { ActionSurface, WindowGroup, StartupGroup, LanguageGroup })
+        {
+            panel.Background = AppTheme.Panel;
+            panel.BorderBrush = AppTheme.Rule;
+        }
+        TableHeaders.SetValue(System.Windows.Controls.TextBlock.ForegroundProperty, AppTheme.Dim);
+        StartupTie.BorderBrush = AppTheme.Rule;
+        PanelIndicator.Foreground = AppTheme.Live;
+        GestureIcon.Foreground = AppTheme.Live;
+        GestureText.Foreground = AppTheme.Dim;
         ActionsHint.Foreground = AppTheme.Dim;
-        LangLabel.Foreground = AppTheme.Dim;
-        FooterBorder.BorderBrush = AppTheme.Rule;
         MouseChordCaution.Foreground = AppTheme.Faint;
         UpdatesMenu.Foreground = AppTheme.Dim;
         MouseCautionGlyph.Content = MakeMouseGlyph(AppTheme.Faint, 12);
@@ -183,13 +173,16 @@ public partial class MainWindow : FluentWindow
         RepoButton.Content = MakeGitHubGlyph(AppTheme.Faint); // 自绘图形，翻主题得重画；
                                                              // 用 Faint 跟同一行的提示文字同级
         SetDarkTitlebar();
-        DrawMonitors();       // 重建地图卡片——它们的颜色是 BuildCard 建的时候当场从 AppTheme 读的，不是绑定
-        // 动作卡的底色/描边同样是建的时候读死的，翻主题得重新刷一遍——上一版卡片常态全透明，
-        // 没有这一步也看不出来；现在它们有了自己的面，漏刷就会留着上一个主题的底色。
+        // 隐藏到托盘的窗口会在 IsVisibleChanged 里刷新，切主题时不必再枚举窗口和重建地图。
+        if (IsVisible) DrawMonitors();
+        // 动作行的分隔线和图标使用创建时的画刷，切换主题时要和面板同步。
         foreach (var row in ActionList.Items.OfType<Border>())
         {
             UpdateRowChrome(row);
-            foreach (var label in ((Grid)row.Child).Children.OfType<System.Windows.Controls.TextBlock>())
+            var children = ((Grid)row.Child).Children;
+            foreach (var icon in children.OfType<Wpf.Ui.Controls.SymbolIcon>())
+                icon.Foreground = AppTheme.Live;
+            foreach (var label in children.OfType<System.Windows.Controls.TextBlock>())
                 label.Foreground = Grid.GetRow(label) == 0 ? AppTheme.Ink : AppTheme.Dim;
         }
         RefreshAllCaps();
@@ -197,6 +190,10 @@ public partial class MainWindow : FluentWindow
     }
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+    /// <summary>Win10 只认这个旧编号。20 是 Win11 build 22000 才加的，Win10 上会返回错误码并
+    /// **静默**保持浅色——不判返回值的话就是"Win11 好好的、Win10 上窗口边框还是亮的"。</summary>
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10 = 19;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
@@ -209,8 +206,10 @@ public partial class MainWindow : FluentWindow
         var h = new WindowInteropHelper(this).Handle;
         if (h == 0) return;
         int dark = AppTheme.IsDark ? 1 : 0;
-        DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
-
+        int hr = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        // 失败只有一个原因：这台系统不认识 20（Win10）。补一次旧编号，Win11 上这条不会走到。
+        if (hr != 0)
+            DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE_WIN10, ref dark, sizeof(int));
     }
 
     // §window-bounds 起手式几何全用物理像素直接 SetWindowPos，不假手 WPF 的 DIP 换算——跟
@@ -349,7 +348,12 @@ public partial class MainWindow : FluentWindow
         if (h == 0 || !GetWindowRect(h, out var r)) return;
         App.Cfg.WindowLeft = r.Left; App.Cfg.WindowTop = r.Top;
         App.Cfg.WindowWidth = r.Right - r.Left; App.Cfg.WindowHeight = r.Bottom - r.Top;
-        SettingsStore.Save(SettingsStore.DefaultPath, App.Cfg);
+        // 记住窗口位置是关窗的旁路，不是关窗本身。写不进去（目录只读、盘满、同步盘/杀软短暂占住文件）
+        // 必须只是这一次没记住：异常从 OnClosing 逃出去时 WPF 已经把"正在关闭"的标记置上了，这扇窗
+        // 从此再也关不掉——实测第一次 Close 抛、第二次连 OnClosing 都不再抬，用户只能走托盘退出或重启。
+        // 失败写进 crash.log，跟地图刷新、通知这些旁路失败同一个去处。
+        try { SettingsStore.Save(SettingsStore.DefaultPath, App.Cfg); }
+        catch (Exception ex) { App.Log("窗口位置", ex); }
     }
 
     private void Refresh()
@@ -368,14 +372,9 @@ public partial class MainWindow : FluentWindow
     }
 
     // ---------- 开关与语言 ----------
-    private void LoadToggles()
+    private void LoadToggles(bool inspectStartup)
     {
-        // 自启有两种落地（HKCU\Run / 提权计划任务，见 StartupRegistration 的类注释），
-        // 「开机自启」这一格反映的是"有没有任何一种"，「以管理员身份」反映的是"是不是提权那种"。
-        bool elevated = StartupRegistration.GetElevated();
-        StartupBox.IsChecked = elevated || StartupRegistration.Get();
-        ElevatedStartupBox.IsChecked = elevated;
-        ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+        if (inspectStartup) _ = RefreshStartupAsync();
         SkipFsBox.IsChecked = App.Cfg.SkipFullscreen;
         RescueBox.IsChecked = App.Cfg.RescueOnDisplayChange;
         TrayBox.IsChecked = App.Cfg.CloseToTray;
@@ -390,16 +389,19 @@ public partial class MainWindow : FluentWindow
 
     private async void OnToggle(object sender, RoutedEventArgs e)
     {
-        if (!_loaded) return;
         if (sender == StartupBox || sender == ElevatedStartupBox)
         {
+            if (StartupRepair is not null) UpdateStartupRepair();
+            if (!_loaded) return;
             try { await ApplyStartupMode(); }
             catch (Exception ex)
             {
                 App.Log("自启设置", ex);
                 NotificationOverlay.Show(Strings.Lf("Startup_Failed", ex.Message), isError: true);
             }
+            return;
         }
+        if (!_loaded) return;
         App.Cfg.SkipFullscreen = SkipFsBox.IsChecked == true;
         App.Cfg.RescueOnDisplayChange = RescueBox.IsChecked == true;
         App.Cfg.CloseToTray = TrayBox.IsChecked == true;
@@ -461,8 +463,9 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    /// <summary>打开解压出来的新程序所在的文件夹。</summary>
-    private static void OpenFolder(string? exePath)
+    /// <summary>打开解压出来的新程序所在的文件夹。internal：开机检查更新那条路也要给同一张
+    /// 可点击的提示卡（见 App.CheckForUpdatesOnStartup），两个入口不能一个能点一个不能。</summary>
+    internal static void OpenFolder(string? exePath)
     {
         if (string.IsNullOrWhiteSpace(exePath)) return;
         try
@@ -481,114 +484,101 @@ public partial class MainWindow : FluentWindow
         return v == null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
-    /// <summary>把两个自启复选框读成三态（关 / 普通 / 提权）落到系统里。提权那档要过 UAC，
-    /// 用户点「否」时必须把复选框拨回真实状态——界面上勾着、系统里没有，是最阴的一种谎。
-    ///
-    /// _applyingStartup 挡重入：拨回复选框会再触发 OnToggle。</summary>
     private bool _applyingStartup;
+    private StartupState? _startupState;
+    private StartupMode? _startupDraft;
+    private readonly Func<StartupState?> _readStartup;
+    private readonly Func<StartupOperation, Task<StartupResult>> _changeStartup;
 
-    // Keep UAC outside regression tests while exercising the actual state transition below.
-    internal Func<bool, Task<bool>> ChangeElevatedStartup = SetElevatedOffUiThread;
+    private StartupMode SelectedStartupMode => StartupBox.IsChecked != true ? StartupMode.Off
+        : ElevatedStartupBox.IsChecked == true ? StartupMode.Administrator : StartupMode.Plain;
 
-    /// <summary>把 SetElevated 挪出 UI 线程跑，并等它的结果。
-    ///
-    /// 它内部是 <c>WaitForExit(30000)</c>——UAC 同意框弹着的这段时间**全在这一句里**。放在 UI 线程上
-    /// 等于让刚打开的主窗口停止泵消息：窗口变白、标题被 Windows 加上「未响应」，用户犹豫多久就白多久
-    /// （最长 30 秒）。首次运行那条路更难看，窗口刚出来就僵在那儿。
-    ///
-    /// 用显式 STA 线程而不是 Task.Run：SetElevated 走的是 ShellExecute（UseShellExecute + runas），
-    /// 那是 COM 的地盘，STA 才是它的正经居所。线程池给的是 MTA，虽然 .NET 会在内部帮忙转一道，
-    /// 但这种事没必要赌——几行代码换一个不用查文档就能确信的前提。</summary>
-    private static Task<bool> SetElevatedOffUiThread(bool on)
+    private bool CanRepairStartup() => !_applyingStartup &&
+        _startupState is { NeedsRepair: true } state && SelectedStartupMode == state.Mode;
+
+    private void UpdateStartupRepair() => StartupRepair.IsEnabled = CanRepairStartup();
+
+    private async Task ReadStartupStateAsync(StartupMode? draft = null)
     {
-        var done = new TaskCompletionSource<bool>();
-        var t = new Thread(() =>
-        {
-            try { done.SetResult(StartupRegistration.SetElevated(on)); }
-            catch (Exception e) { done.SetException(e); }
-        }) { IsBackground = true };
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        return done.Task;
-    }
-
-    internal async Task ApplyStartupMode()
-    {
-        if (_applyingStartup) return;
-        _applyingStartup = true;
-        StartupBox.IsEnabled = false;
-        ElevatedStartupBox.IsEnabled = false;
+        ShowStartupState(null, draft);
+        StartupRefresh.IsEnabled = false;
         try
         {
-            bool wantStartup = StartupBox.IsChecked == true;
-            bool wantElevated = wantStartup && ElevatedStartupBox.IsChecked == true;
-            var state = StartupRegistration.QueryElevated();
-            if (!state.Definite) throw new IOException("Startup task WindowShuttle: cannot read its state; see crash.log for the system error.");
-            bool haveElevated = state.Ok;
-
-            if (wantElevated && !haveElevated)
-            {
-                if (!await ChangeElevatedStartup(true))             // UAC 被拒：拨回去
-                    ElevatedStartupBox.IsChecked = false;
-            }
-            else if (!wantElevated && haveElevated)
-            {
-                if (await ChangeElevatedStartup(false))
-                    // 任务真的删掉了，复选框也得跟上。原来这里什么都不做——取消「开机自启」会连带
-                    // 删掉提权任务，而「以管理员身份」那一格仍然勾着（只是变灰）。用户接着重新勾上
-                    // 「开机自启」、只想要普通自启，wantElevated 却从那个陈旧的勾算出 true，于是**冒出
-                    // 一个他没要求的 UAC**，还把提权任务又建了回去。重启一次 LoadToggles 会读出真实
-                    // 状态，于是同一串操作的结果取决于中间有没有重启过——最难查的那种不一致。
-                    ElevatedStartupBox.IsChecked = false;
-                else                                                 // 删任务也要 UAC；被拒就拨回真实状态
-                {
-                    ElevatedStartupBox.IsChecked = true;
-                    StartupBox.IsChecked = true;
-                }
-            }
-
-            // 普通 Run 值：只在"要自启且不是提权那种"时存在（两种方式互斥，否则开机起两个实例）。
-            var after = StartupRegistration.QueryElevated();
-            if (!after.Definite) throw new IOException("Startup task WindowShuttle: cannot read its state after switching; see crash.log for the system error.");
-            bool elevatedNow = after.Ok;
-            StartupRegistration.Set(StartupBox.IsChecked == true && !elevatedNow);
-            ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+            ShowStartupState(await Task.Run(_readStartup), draft);
         }
-        catch
+        catch (Exception ex)
         {
-            var actual = StartupRegistration.QueryElevated();
-            StartupBox.IsChecked = StartupRegistration.Get() || actual.Ok;
-            ElevatedStartupBox.IsChecked = actual.Ok;
-            throw;
+            App.Log("Read startup state", ex);
+        }
+        finally { StartupRefresh.IsEnabled = true; }
+    }
+
+    private void ShowStartupState(StartupState? state, StartupMode? draft = null)
+    {
+        _startupState = state;
+        _startupDraft = state is null ? draft : null;
+        var selectedMode = draft ?? state?.Mode ?? StartupMode.Off;
+        StartupBox.IsChecked = selectedMode != StartupMode.Off;
+        ElevatedStartupBox.IsChecked = selectedMode == StartupMode.Administrator;
+        StartupBox.IsEnabled = _startupState is not null;
+        ElevatedStartupBox.IsEnabled = StartupBox.IsEnabled && StartupBox.IsChecked == true;
+        StartupRefresh.Visibility = _startupState is null ? Visibility.Visible : Visibility.Collapsed;
+        StartupRepair.Visibility = _startupState is { NeedsRepair: true } ? Visibility.Visible : Visibility.Collapsed;
+        UpdateStartupRepair();
+    }
+
+    private async void RefreshStartup_Click(object sender, RoutedEventArgs e) => await RefreshStartupAsync();
+
+    internal async Task RefreshStartupAsync()
+    {
+        if (_applyingStartup) return;
+        var selectedMode = SelectedStartupMode;
+        var draft = _startupState is { } confirmed
+            ? selectedMode != confirmed.Mode ? selectedMode : (StartupMode?)null
+            : _startupDraft;
+        _applyingStartup = true;
+        try { await ReadStartupStateAsync(draft); }
+        finally
+        {
+            _applyingStartup = false;
+            UpdateStartupRepair();
+        }
+    }
+
+    private async void RepairStartup_Click(object sender, RoutedEventArgs e) => await ApplyStartupMode(repair: true);
+
+    internal async Task ApplyStartupMode(bool repair = false)
+    {
+        if (_applyingStartup || _startupState is not { } state || (repair && !CanRepairStartup())) return;
+        var mode = SelectedStartupMode;
+        _applyingStartup = true;
+        StartupBox.IsEnabled = ElevatedStartupBox.IsEnabled = StartupRepair.IsEnabled = false;
+        try
+        {
+            var operation = mode switch
+            {
+                StartupMode.Off => StartupOperation.Uninstall,
+                StartupMode.Plain => StartupOperation.Plain,
+                _ => repair || state.HasAdministratorTask ? StartupOperation.Repair : StartupOperation.Install
+            };
+            var result = await _changeStartup(operation);
+            if (result.Outcome is StartupOutcome.Failed or StartupOutcome.Uncertain)
+            {
+                App.Log("Change startup state", new IOException(result.Detail));
+                NotificationOverlay.Show(Strings.Lf("Startup_Failed",
+                    result.Detail?.Split('\n')[0] ?? ""), isError: true);
+            }
+            if (result.Outcome == StartupOutcome.Uncertain || result.Failure == StartupFailure.RollbackIncomplete)
+            {
+                ShowStartupState(null);
+            }
+            else await ReadStartupStateAsync();
         }
         finally
         {
             _applyingStartup = false;
-            StartupBox.IsEnabled = true;
-            ElevatedStartupBox.IsEnabled = StartupBox.IsChecked == true;
+            UpdateStartupRepair();
         }
-    }
-
-    /// <summary>首次运行的出厂动作：**只**打开普通的开机自启，不碰提权那一档。
-    ///
-    /// 这里曾经把两格一起勾上、当场请求一次 UAC。那是为作者自己那台机器定的，放到公开发布上代价变了：
-    /// 新用户下载的是一个**没有代码签名**的 exe，先要过 SmartScreen 的「更多信息 → 仍要运行」，窗口
-    /// 刚出来又立刻弹一个 UAC 同意框——两道拦截连着来，对一个陌生小工具是很强的劝退信号。而这笔成本
-    /// 只有一部分人需要付：提权解决的是「管理员程序的窗口搬不动 / 它占前台时手势整体失效」，撞不到
-    /// 这两条的人根本用不着。
-    ///
-    /// 不做等于不告诉用户吗？不是——**发现路径本来就在**：真撞上限制时会弹一张可点的提示卡（见
-    /// TrayService.NotifyGesturesBlocked / Toast_AccessDenied），托盘菜单里也常驻「以管理员身份重启」，
-    /// 设置页那一格随时可勾。让需要的人在需要的那一刻自己开，比向所有人预收一次权限要诚实。
-    ///
-    /// 仍然走 ApplyStartupMode 而不是直接写注册表：互斥（Run 值与提权任务只能存一个）和 UAC 被拒回滚
-    /// 的规矩都在那里，这条路只是不去触发需要 UAC 的那个分支。已经有提权任务的机器（用户自己开过）
-    /// 也不会被这一句改回去——ElevatedStartupBox 由 LoadToggles 按系统真实状态填好，这里不动它。</summary>
-    internal async Task EnableStartupOnFirstRun()
-    {
-        StartupBox.IsChecked = true;
-        try { await ApplyStartupMode(); }
-        catch (Exception ex) { App.Log("首次自启设置", ex); }
     }
 
     /// <summary>确认框与重启的注入缝：测试替身用（同 <see cref="ApplyStartupMode"/> 把 UAC 结果

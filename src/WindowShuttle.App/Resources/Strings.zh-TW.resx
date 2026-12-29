@@ -69,16 +69,16 @@
   <data name="Hotkey_Conflict" xml:space="preserve"><value>快速鍵被其他程式佔用</value></data>
   <data name="Hotkey_Unbound" xml:space="preserve"><value>未綁定</value></data>
   <data name="Hotkey_GestureOnly" xml:space="preserve"><value>方向只有劃得出來，快捷鍵帶不了方向</value></data>
-  <data name="Hotkey_Recording" xml:space="preserve"><value>按下組合鍵，Esc 取消</value></data>
+  <data name="Hotkey_Recording" xml:space="preserve"><value>按下組合鍵（字母、數字或 F1–F24），Esc 取消</value></data>
   <data name="MouseChord_Tip" xml:space="preserve"><value>點按錄製滑鼠手勢</value></data>
   <data name="MouseChord_Recording" xml:space="preserve"><value>按住 Ctrl / Alt / Shift 點擊，Esc 取消</value></data>
 
   <data name="Main_Monitors" xml:space="preserve"><value>螢幕配置</value></data>
-  <data name="Main_Actions" xml:space="preserve"><value>動作</value></data>
+  <data name="Main_Actions" xml:space="preserve"><value>快速鍵與手勢</value></data>
   <data name="Main_Refresh" xml:space="preserve"><value>重新整理</value></data>
   <data name="Main_DropHint" xml:space="preserve"><value>把地圖中的視窗項目拖到另一個螢幕，即可搬移</value></data>
-  <data name="Main_Monitors_Hint" xml:space="preserve"><value>依桌面實體像素座標繪製螢幕大小與位置</value></data>
-  <data name="Main_Actions_Hint" xml:space="preserve"><value>點按鍵位區錄製快速鍵或滑鼠手勢，Delete 清除</value></data>
+  <data name="Main_Monitors_Hint" xml:space="preserve"><value>螢幕依桌面上的相對位置排列，卡片寬度隨視窗數量調整</value></data>
+  <data name="Main_Actions_Hint" xml:space="preserve"><value>點選按鍵欄錄製，Delete 清除</value></data>
 
   <data name="Badge_Cursor" xml:space="preserve"><value>滑鼠</value></data>
 
@@ -98,4 +98,26 @@
   <data name="Chip_EnterTip" xml:space="preserve"><value>按 Enter 將該視窗帶到前景</value></data>
   <data name="Crash_Recovered" xml:space="preserve"><value>剛剛有一步操作出錯。程式仍在照常執行；詳情已寫入 crash.log</value></data>
   <data name="Startup_Failed" xml:space="preserve"><value>自啟設定失敗：{0}。詳細資訊見 %APPDATA%\WindowShuttle\crash.log。</value></data>
+  <data name="Startup_Repair" xml:space="preserve"><value>修復自啟</value></data>
+  <data name="Settings_Windows"><value>視窗行為</value></data>
+  <data name="Settings_StartupAndTray"><value>啟動與系統匣</value></data>
+  <data name="Map_Search"><value>搜尋視窗</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F 搜尋視窗，Enter 移至第一筆結果，Esc 清空</value></data>
+  <data name="Map_DropHere"><value>拖曳至此</value></data>
+  <data name="Map_Flick" xml:space="preserve"><value>將滑鼠移到要移動的視窗上，按住 {0}，朝目標螢幕滑動後放開。</value></data>
+  <data name="Mouse_Right" xml:space="preserve"><value>滑鼠右鍵</value></data>
+  <data name="Mouse_Middle" xml:space="preserve"><value>滑鼠中鍵</value></data>
+  <data name="Map_OverviewTip" xml:space="preserve"><value>螢幕 {0}，{1} 個視窗。點選可查看視窗清單</value></data>
+  <data name="Map_OverviewHint" xml:space="preserve"><value>點選螢幕查看視窗</value></data>
+  <data name="Map_Back" xml:space="preserve"><value>返回總覽</value></data>
+  <data name="Table_Action" xml:space="preserve"><value>動作</value></data>
+  <data name="Table_Keyboard" xml:space="preserve"><value>鍵盤快速鍵</value></data>
+  <data name="Table_Mouse" xml:space="preserve"><value>滑鼠手勢</value></data>
+  <data name="Table_GestureOnly" xml:space="preserve"><value>僅限手勢</value></data>
+  <data name="Map_NoGesture" xml:space="preserve"><value>為「按方向送螢幕」新增滑鼠手勢，即可直接移動視窗。</value></data>
+  <data name="Table_Add" xml:space="preserve"><value>新增</value></data>
+  <data name="Map_WindowCount" xml:space="preserve"><value>{0} 個視窗</value></data>
+  <data name="Map_MoreApps" xml:space="preserve"><value>還有 {0} 個應用程式</value></data>
+  <data name="Map_ViewAll" xml:space="preserve"><value>查看全部</value></data>
+  <data name="Map_UnknownApp" xml:space="preserve"><value>未知應用程式</value></data>
 </root>

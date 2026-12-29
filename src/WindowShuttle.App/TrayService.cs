@@ -16,10 +16,10 @@ public sealed class TrayService : IDisposable
     private nint _menuReferent;   // 见构造函数里 TrayRightMouseDown 那段
     private readonly CommandRouter _router;
 
-    /// <summary>菜单里全部用户动作的顺序 + resx 表头键。出厂就绑了快捷键的 Swap/Undo 排在最前——
-    /// 不然会被剩下那些未绑定的挤没存在感（§tray-order）；其余维持原来的相对顺序。拆成一个
-    /// 独立的 static readonly 表（而不是散在构造函数里的 AddAction 调用序列）纯粹是为了能测：
-    /// "前两个是不是 Swap/Undo""动作有没有一个不漏"都能直接断言表本身，不用真的拉一个
+    /// <summary>菜单里全部用户动作的顺序 + resx 表头键。出厂有绑定的动作（Undo/SwapTop/Swap）
+    /// 排在未绑定的前面，不然会被那几个挤没存在感（§tray-order）；其余维持主窗口动作卡的相对顺序。
+    /// 拆成一个独立的 static readonly 表（而不是散在构造函数里的 AddAction 调用序列）纯粹是为了能测：
+    /// "顺序是不是跟主窗口一致""动作有没有一个不漏"都能直接断言表本身，不用真的拉一个
     /// TaskbarIcon（那个东西连着 pack://，脱离一个跑起来的 Application 未必立得住）。</summary>
     /// <remarks>跟主窗口的动作卡同一个顺序（<see cref="MainWindow.ActionKeys"/>，按用得多少排），
     /// 少了按方向送屏、多了屏幕序号：
@@ -38,6 +38,9 @@ public sealed class TrayService : IDisposable
     ];
 
     public TrayService(CommandRouter router, Action openMain, Action exit)
+        : this(router, openMain, exit, registerIcon: true) { }
+
+    internal TrayService(CommandRouter router, Action openMain, Action exit, bool registerIcon)
     {
         _router = router;
         // 托盘菜单不在任何窗口的可视树里，拿不到窗口那一级的 FlowDirection——它是自己 new 出来的
@@ -116,7 +119,7 @@ public sealed class TrayService : IDisposable
         // TaskbarCreated 时 TaskbarIcon 内部会自行补创。
         try
         {
-            if (!_icon.IsCreated) _icon.ForceCreate(enablesEfficiencyMode: false);
+            if (registerIcon && !_icon.IsCreated) _icon.ForceCreate(enablesEfficiencyMode: false);
         }
         catch (InvalidOperationException) when (!HasTaskbar())
         {
@@ -133,6 +136,7 @@ public sealed class TrayService : IDisposable
     /// <summary>托盘图标到底建起来没有。给 --smoke 断言用——这是唯一能在自动化里区分
     /// 「有图标」和「进程活着但托盘是空的」的信号。</summary>
     internal bool IconCreated => _icon.IsCreated;
+    internal bool HasIconResource => _icon.Icon is not null;
 
     /// <summary>Tag 挂的是这一项对应的 WindowShuttleAction（Open/Exit 没有，Tag 留 null）——
     /// RefreshGestureText 靠它决定该显示谁的快捷键，不用另建一张 MenuItem→Action 的映射表。</summary>

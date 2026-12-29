@@ -41,6 +41,28 @@ public class SettingsStoreTests
         finally { File.Delete(p); }
     }
 
+    /// <summary>读坏的配置必须原样留一份。回落默认之后，关窗就会保存窗口位置，那一下会把
+    /// settings.json 覆盖成默认值——没有这份备份，用户手改的内容从此找不回来。备份失败不能挡住
+    /// 启动，但备份文件必须在正常路径上出现。</summary>
+    [Fact]
+    public void Corrupted_file_is_preserved_before_defaults_replace_it()
+    {
+        var p = TempPath();
+        try
+        {
+            File.WriteAllText(p, "{broken");
+            Assert.True(SettingsStore.Load(p).SkipFullscreen);
+            var backups = Directory.GetFiles(Path.GetDirectoryName(p)!, Path.GetFileName(p) + ".corrupt-*");
+            Assert.Single(backups);
+            Assert.Equal("{broken", File.ReadAllText(backups[0]));
+        }
+        finally
+        {
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(p)!, Path.GetFileName(p) + "*"))
+                File.Delete(f);
+        }
+    }
+
     [Fact] public void Roundtrips()
     {
         var p = TempPath();
@@ -212,6 +234,45 @@ public class SettingsStoreTests
         Assert.Equal("Alt+Right", chords["SwapTop"]);
         Assert.Equal("Ctrl+Right", chords["ToDirection"]);
         Assert.Equal("", chords["ToPrimary"]);           // 本来就是空的，不该被这次清空牵连
+    }
+
+    /// <summary>键盘那侧的同一个不变量。给一格录上已经被另一个动作占着的组合，原主人必须当场让位。
+    ///
+    /// 不做的话 <see cref="WindowShuttle.App.HotkeyService.Apply"/> 按 Actions 的固定顺序注册，赢家
+    /// 永远是枚举靠前的动作，跟用户刚才录的是哪一格无关：用户给「送去主屏」录了默认绑在「整屏互换」
+    /// 上的 Ctrl+Alt+1，那一格会画成"被其他程序占用"的红色键帽，而按下去跑的是整屏互换。</summary>
+    [Fact]
+    public void Recording_a_hotkey_takes_it_away_from_whoever_had_it()
+    {
+        var hotkeys = SettingsStore.DefaultHotkeys();        // Swap = Ctrl+Alt+1
+        SettingsStore.AssignHotkey(hotkeys, "ToPrimary", "Ctrl+Alt+1");
+
+        Assert.Equal("Ctrl+Alt+1", hotkeys["ToPrimary"]);
+        Assert.Equal("", hotkeys["Swap"]);
+        var bound = hotkeys.Values.Where(v => v != "").ToList();
+        Assert.Equal(bound.Count, bound.Distinct().Count());
+    }
+
+    /// <summary>手写配置里的 "control+alt+1" 跟 "Ctrl+Alt+1" 是同一个组合，逐字比会漏掉它。</summary>
+    [Fact]
+    public void Hotkey_duplicate_detection_normalises_before_comparing()
+    {
+        var hotkeys = SettingsStore.DefaultHotkeys();
+        hotkeys["Swap"] = "control+alt+1";
+        SettingsStore.AssignHotkey(hotkeys, "ToPrimary", "Ctrl+Alt+1");
+        Assert.Equal("", hotkeys["Swap"]);
+        Assert.Equal("Ctrl+Alt+1", hotkeys["ToPrimary"]);
+    }
+
+    /// <summary>清空（Delete 键）传的是空串，它不该把别的绑定一起收走。</summary>
+    [Fact]
+    public void Clearing_a_hotkey_leaves_the_other_bindings_alone()
+    {
+        var hotkeys = SettingsStore.DefaultHotkeys();
+        SettingsStore.AssignHotkey(hotkeys, "ToPrimary", "");
+        Assert.Equal("", hotkeys["ToPrimary"]);
+        Assert.Equal("Ctrl+Alt+1", hotkeys["Swap"]);
+        Assert.Equal("Ctrl+Alt+2", hotkeys["Undo"]);
     }
 
     [Fact] public void Every_default_mouse_chord_actually_parses()

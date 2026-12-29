@@ -3,22 +3,58 @@
 The README states conclusions; this file keeps the measurements and reasoning behind them.
 Nothing here is required to use the app — it's for the reader who asks "why that shape?".
 
+## CLI startup and query lifetime
+
+`Program.Main` handles help, argument errors and desktop queries before creating a WPF application.
+Nonvisual actions share the tray's mutex and relay rules. The first instance runs the action locally.
+A timeout never retries the action. Screen identification and the UI self-checks still need WPF.
+
+The planner resolves an explicit `--to` against the monitors available when it plans the move.
+If that position disappeared during startup or relay, the command fails before writing undo data.
+Only commands without a target can use the primary or next screen as a default.
+
+A closed output pipe cannot change a completed move or undo's exit code. A script that retries a
+reported failure could otherwise reverse a successful swap. Queries require a response, so output
+failures there return 3. The CLI logs unexpected errors even when stderr is unavailable.
+
+Repeated process startup costs more than enumerating the desktop. A script can keep one
+`serve --stdio` child open, write `list` followed by a newline and read one JSON line before
+sending the next request. The child loads settings once. Each request probes monitors and windows
+again, preserving Z order, the fullscreen filter and the same schema as one-shot `list`.
+The session accepts no actions and opens no listening endpoint. EOF exits successfully.
+
+Run `./tools/measure-list.ps1 -Baseline <old.exe> -Candidate <new.exe>` on equivalent Release builds.
+The script excludes initial bundle extraction, times the first response and total session separately,
+and checks each result against two surrounding baseline queries. Use `-FullBatch` to launch the
+baseline once per request as well. Investigate unmatched results on a stable desktop before
+attributing a difference to window activity.
+
 ## Extraction completeness and archive verification
 
 A shutdown or disk error can leave an executable present but truncated. Extraction invalidates
-the old marker first and writes .complete-sha256 only after the root executable is complete.
-The marker detects interruption and local damage. RunAsync downloads and verifies the archive
-against the release checksum on every check, so a local marker cannot establish package origin.
+the old marker first and writes .complete-sha256 only after the root executable is complete; the
+extraction check (`CachedExecutable`) uses that marker to detect interruption or local damage.
+The app's update path does not trust it — RunAsync downloads the archive and verifies it against
+the release checksum on every check, so local state cannot establish package origin.
 
 ## Verify the package users receive
 
-`tools/package-release.ps1` is shared by local packaging and CI. It checks both published
-executables are x64 single-file builds, unpacks each ZIP into a clean directory, compares the
-bytes, and runs `--smoke` with isolated application-data and temporary directories. The same
-explicit asset list feeds SHA-256 generation and release upload, so an unrelated ZIP cannot
-enter the checksums and a missing upload fails the job. The existing raw framework-dependent
-download remains available; builds remain unsigned. These local checks do not prove hosted
-publication, provenance or `releases/latest`; those still require the tagged workflow.
+`tools/package-release.ps1` is shared by local packaging and CI. It checks the PE architecture
+and single-file layout of each ZIP, compares unpacked bytes, and runs `--smoke` with isolated
+application-data and temporary directories on the current architecture. The ARM64 job runs
+the transferred ARM64 release ZIPs on native Windows before publication. The checksum manifest
+covers all four ZIPs and the Inno Setup installer. The tagged workflow compares draft
+asset names and digests with that same inventory before making the release public. It then
+downloads the public assets and checks their bytes and the `releases/latest` pointer.
+CI renders the download instructions using the build tag and appends GitHub's generated
+changelog. The release-notes skill uses the actual changes to draft user-facing notes.
+
+The installer packages the x64 self-contained executable under the current user's Programs
+directory. The per-user uninstaller calls the installed executable only after confirmation,
+under the installing user's ordinary token. The cleanup entry point checks which copy owns
+the startup registration and uses the existing same-account UAC flow when needed. A failed
+cleanup keeps the installation available for retry. A missing executable allows removal of
+the remaining managed files. The shared settings directory survives uninstall.
 
 ## Why only two hotkeys ship bound
 
@@ -59,11 +95,16 @@ act.
 hook — a mechanically stricter case than a hotkey. A hotkey's registration succeeds or fails
 on the spot, which is why a taken combination shows up red; a mouse hook has no such signal.
 Windows never tells WindowShuttle "this gesture is already claimed," so a gesture can
-silently collide with another program with neither side noticing. The app says this **once**,
-in the settings strip at the bottom of the window, right after the mouse glyph that marks
-the gesture slot on every action card — repeating it next to each of the seven slots would
-present a feature the app actively discourages as an equal citizen of the shortcut column.
+silently collide with another program with neither side noticing. The reminder sits below the action list beside the mouse glyph used for
+gesture slots. It stays visible when settings are hidden.
 One confirmed collision: `Alt` + right-click is AltSnap's default window-resize gesture.
+
+Within WindowShuttle a gesture belongs to one action. Loading settings gives saved slots
+first choice, including slots explicitly cleared by the user. Legacy switches come next,
+then factory defaults. Two saved actions claiming the same gesture are resolved in hook
+registration order, independent of JSON property order. Only an installable binding can
+claim a combination. Recording compares the parsed button and modifiers as well, so a
+handwritten `right+control` can be reassigned by recording `Ctrl+Right` on another action.
 
 ## The hook thread and its 300 ms budget
 
@@ -116,8 +157,18 @@ The mouse chord recorder clears focus after a capture because the mouse is the i
 and the global hook must be disarmed. The keyboard recorder deliberately differs: clearing
 focus would drop a keyboard user back to the top of the window. A successful capture (or a
 Delete/Backspace clear) leaves focus on the slot but marks it as no longer listening; the next
-key goes to the global hotkey or the window, not a second capture. Clicking the slot again
-re-arms it. The slot shows a quiet focus ring, not the live recording glow.
+key — except Delete/Backspace — goes to the global hotkey or the window, not a second capture.
+Clicking the slot again re-arms it. The slot shows a quiet focus ring, not the live recording glow.
+
+Delete and Backspace stay live in that no-longer-listening state. They cannot become a second
+capture — the recorder only accepts F1–F24, A–Z and 0–9 as the main key — and the hint above the
+action list promises them. Refusing them right after a capture left a binding the user had just
+changed their mind about impossible to remove without first discovering a second click.
+
+Recording a hotkey another action already holds moves it to the new action and clears the old slot —
+the same rule gestures follow. Without it the config could hold one combination twice, and the action
+that wins is the earlier one in registration order (not the slot the user just recorded), so the new
+slot would show the "taken by another program" conflict while the key ran a different action.
 
 ## One card for every unmovable focused window
 
@@ -133,7 +184,11 @@ which cause it hit.
 A chip shows at most forty characters, and several browser windows with the same prefix are
 otherwise indistinguishable. Hovering shows the full title plus the Enter hint, wrapped to
 420 DIP; the chip's automation name is also set to the full title (the tooltip is the
-sighted path).
+sighted path). The cap counts text elements rather than UTF-16 code units, so an emoji in a
+title is never split in half. The title text is laid out in a Grid column, not a horizontal
+StackPanel: a StackPanel measures its children with unlimited width, so TextTrimming never
+fires and a long CJK title is cut mid-word by the card's clip instead of ending in an
+ellipsis.
 
 
 ## Execution results and recovery
@@ -154,30 +209,48 @@ deployment remains recommended: replacing a writable executable also replaces th
 task runs with elevation. The application does not change directory permissions automatically.
 Registration uses Environment.ProcessPath, the requesting user's account and interactive highest
 privileges. Readback verifies the requesting user, executable, --tray argument, enabled state and privilege mode
-before removing the old Run value. Legacy task paths with surrounding quotes are normalized.
+before removing the old Run value or Startup shortcut. Legacy task paths with surrounding quotes are normalized.
 UAC refusal retains the old startup mode; registration, removal and readback failures report
 their actual stage and details in the notification and crash.log rather than a path-policy error.
-Only `GetTask` returning `0x80070002` confirms task absence. .NET COM interop can surface
-that HRESULT as `FileNotFoundException`. Service, folder and task-definition failures still
+The task lookup treats file-not-found and path-not-found results from the task collection as absence. Service, folder and task-definition failures still
 leave the startup state unknown.
-Registry tests use temporary HKCU keys; the UIA harness uses SettingsStore.HomeOverride.
+Startup tests use substituted task operations and temporary directories; the UIA harness uses SettingsStore.HomeOverride.
 Release tags enter scripts through environment variables. The shared release policy rejects
 published tags and non-increasing versions before publishing; publication jobs are serialized.
 The preflight reads every release page, so an older-created release with the highest version
 cannot be hidden behind recent drafts or prereleases. An offline regression executes the
 workflow's actual preflight against a simulated paginated response.
-Startup transition tests drive the real settings method with a simulated UAC result and a
-temporary registry key. Acceptance, refusal and task-operation failure cover both directions;
-Registration/readback regressions use substituted task operations and a temporary registry key.
-A read-only Task Scheduler query covers the real missing-task response with a unique name.
-Actual Task Scheduler writes, consent and a real logon remain manual checks.
+Startup transition tests drive the real window methods with a simulated startup result, and
+acceptance, refusal, timeout and task-operation failure are covered. Registration/readback
+regressions use substituted task operations and an in-memory store, plus temporary directories
+for shortcut round-trips and retry tests. Actual Task Scheduler reads and writes, consent and a
+real logon remain manual checks.
+
+## A corrupt settings file is kept, not replaced
+
+Loading falls back to defaults when settings.json cannot be read or parsed, but the original bytes
+are copied to `settings.json.corrupt-<timestamp>` first. The fallback alone was not enough: the
+next save (closing the window saves its bounds) would have overwritten the only copy with defaults,
+so a hand-edited file with one wrong comma would be gone for good. The backup is best-effort; a
+backup that fails must never stop the app from starting.
+
+Saving the window bounds on close is best-effort for the same reason. A failed write (read-only
+directory, full disk, a sync client holding the file) is logged to `crash.log` and never stops the
+close: an exception escaping `OnClosing` leaves WPF's "is closing" flag set, and that window can no
+longer be closed until the process restarts.
 
 ## Desktop topology and update checks
 
-The map uses one physical pixel coordinate system so vertical stacks and grids retain their
-relative placement. The footer and action viewport are remeasured together when its height
-changes. Each update check downloads a fresh archive for comparison with the release checksum;
-the local completion marker only detects interrupted extraction. A single process serializes
+Desktop coordinates determine monitor order and numbering. The overview uses one scale for both axes so relative sizes and gaps stay recognizable. Each screen shows its movable window count and, as space allows, resolution, scale, and refresh rate in Hz. The tooltip keeps the Windows display number separate from the position used for moves.
+
+The overview groups windows by executable path on each screen. A browser with many windows takes one entry on each screen where it appears. If Windows denies access to the path, the window still counts and remains available in the expanded list. The overview uses local app icons and substitutes a generic icon when it cannot load one.
+
+Each screen fits up to six apps in the available space. A count of the remaining apps keeps the overview free of scrollbars. Selecting a screen opens the full map at that screen. Ctrl+F opens the same view with search focused. Esc clears a query first. With an empty query, Esc or the back button restores the overview.
+
+The expanded map makes room for titles. Adjacent screens in one row with a common top or bottom edge share the available height. A smaller screen with many windows can use extra columns that a high-resolution primary screen would leave empty. For staggered screens, stacks, and grids, the map scales each axis independently to retain positions and gaps.
+
+Each update check downloads a fresh archive for comparison with the release checksum.
+The local completion marker only detects interrupted extraction. A single process serializes
 checks, bounds the body transfer with cancellation, and performs hashing and extraction off
 the UI thread.
 
@@ -213,12 +286,18 @@ binary also restores that binary's older HWND-only behavior.
 
 ## Dragging a window on the map
 
-The chip captures the initial press so crossing another title cannot change which window moves. Dragging begins at the Windows drag threshold. The destination changes fill during the drag, leaving the border available for its existing monitor status.
+The map allocates space before filtering. Searching full titles hides unmatched rows without moving the screen cards, so a screen with no matches remains a drop target. Pressing Enter in search focuses a match without taking the user away from the map. A second Enter activates that window.
+
+Pressing anywhere on a row captures the window under the pointer. Crossing another title before reaching the Windows drag threshold cannot change which window moves. A valid destination highlights and shows **Drop here**.
 
 The confirmation dialog reserves a row for its buttons. When the monitor height cap applies, the message scrolls independently so the last line and both choices remain reachable.
 
 ## Main window layout
 
-The Updates menu groups a one-time check with the persistent startup preference. Opening the menu works offline. The map header carries the drag instruction so short windows can give that row back to the map and action list. Card spacing leaves the shortcut targets at their original size. The language selector aligns with the first settings row as the switches wrap.
+Most moves happen directly in other applications. One map keeps the physical layout recognizable. A single hint below it reads the current **Send by direction** binding. Clearing that gesture replaces the instruction with a prompt to set one. Hover and keyboard focus can highlight relevant screens without changing the hint. Both binding columns use the same **+ Add** label for empty slots.
 
-At the minimum window height, the settings controls collapse behind a toggle. The mouse gesture caution stays visible beside it. A manual toggle takes precedence over automatic resizing for the lifetime of the window. With settings collapsed, the map can shrink to its crowded-layout floor to leave two complete action rows visible.
+Fixed headers keep the shortcut and gesture columns identifiable when the list scrolls. One group keeps bindings aligned down the page. Below 760 DIP in height, the action area can fit two groups at 1040 DIP wide or three at 1560 DIP. Each group reserves 260 DIP for the longest measured Russian name, 24 DIP of padding and two 116 DIP binding slots, rounded up to 520 DIP. Below 590 DIP tall, descriptions move to tooltips. The thresholds apply to the action area because opening the settings sidebar reduces its width.
+
+Settings start closed. The upper-right toggle opens a sidebar in wide windows. In narrow windows, settings replace the workspace so translated labels can wrap. Esc returns to the workspace.
+
+The Updates menu in the title bar groups a one-time check with the persistent startup preference. Opening the menu works offline.
