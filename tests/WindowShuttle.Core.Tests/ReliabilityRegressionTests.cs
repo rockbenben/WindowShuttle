@@ -444,8 +444,8 @@ public class ReliabilityRegressionTests(WpfTestHost host)
             $sandbox = [IO.Directory]::CreateTempSubdirectory('windowshuttle-release-policy-').FullName
             function gh {
                 $global:LASTEXITCODE = 0
-                if ($args[1] -like '*/commits/tags/*') {
-                    @{sha=$commit} | ConvertTo-Json -Compress
+                if ($args[1] -ceq "repos/test/test/commits/refs/tags/$($case.tag)") {
+                    @{sha=($case.sourceCommit ?? $commit)} | ConvertTo-Json -Compress
                     return
                 }
                 if ($args[1] -notlike '*/releases?per_page=100' -or
@@ -463,6 +463,7 @@ public class ReliabilityRegressionTests(WpfTestHost host)
                     @{tag='v2.0.0'; error='*already public*'},
                     @{tag='v1.0.0'; error='*newer stable version*'},
                     @{tag='v2.0.1'; error=''},
+                    @{tag='v2.0.1'; sourceCommit=('b' * 40); error='*no longer points to the verified commit*'},
                     @{tag='v1.0.0'; error=''; releases='[[]]'}
                 )) {
                     $releases = $case.releases ?? '[[],[{"tag_name":"v2.0.0","draft":false,"prerelease":false}]]'
