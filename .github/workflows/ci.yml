@@ -268,6 +268,7 @@ jobs:
           INSTALLER: ${{ steps.installer.outputs.asset }}
           REQUIRE_SIGNING: ${{ vars.AZURE_CLIENT_ID != '' }}
         run: |
+          ./tools/test-package-version.ps1 -Tag $env:RELEASE_TAG -Installer $env:INSTALLER
           ./tools/package-release.ps1 -Tag $env:RELEASE_TAG -Installer $env:INSTALLER -OutputDirectory dist/release -RequireSigning:($env:REQUIRE_SIGNING -eq 'true')
       # 比 SHA256SUMS 强一档：sums 和它校验的文件挂在同一个 release 页上，能换资产的人也能换 sums。
       # 来源证明存在 GitHub 那边，用户 `gh attestation verify <文件> -R rockbenben/WindowShuttle`

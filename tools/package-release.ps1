@@ -15,6 +15,7 @@ if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) { throw "Missing in
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).ProviderPath
 
+$expectedVersion = $Tag.Substring(1)
 $profiles = foreach ($arch in 'x64', 'arm64') {
     foreach ($form in '', '-needs-dotnet10') {
         $directory = Join-Path $PublishRoot "publish-$arch$form"
@@ -32,6 +33,11 @@ $profiles = foreach ($arch in 'x64', 'arm64') {
             $machine = if ($arch -eq 'x64') { 0x8664 } else { 0xaa64 }
             if ($reader.ReadUInt16() -ne $machine) { throw "Expected $arch PE: $exe" }
         } finally { $stream.Dispose() }
+        # A successful smoke does not prove that a stale publish directory contains this release.
+        $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion
+        if (($productVersion -split '\+', 2)[0] -cne $expectedVersion) {
+            throw "Expected product version $expectedVersion in $exe, got '$productVersion'"
+        }
         @{ Arch = $arch; Form = $form; Exe = $exe }
     }
 }

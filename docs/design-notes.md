@@ -40,7 +40,8 @@ the release checksum on every check, so local state cannot establish package ori
 ## Verify the package users receive
 
 `tools/package-release.ps1` is shared by local packaging and CI. It checks the PE architecture
-and single-file layout of each ZIP, compares unpacked bytes, and runs `--smoke` with isolated
+and single-file layout of each ZIP, rejects executables whose product version does not match
+the release tag, compares unpacked bytes, and runs `--smoke` with isolated
 application-data and temporary directories on the current architecture. The ARM64 job runs
 the transferred ARM64 release ZIPs on native Windows before publication. The checksum manifest
 covers all four ZIPs and the Inno Setup installer. The tagged workflow compares draft
