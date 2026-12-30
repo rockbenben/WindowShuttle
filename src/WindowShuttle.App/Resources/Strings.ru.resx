@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Поведение окон</value></data>
   <data name="Settings_StartupAndTray"><value>Запуск и системный трей</value></data>
   <data name="Map_Search"><value>Найти окно</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F для поиска, Enter для перехода к первому результату, Esc для очистки</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F для поиска по заголовку окна, названию приложения или процесса, Enter для перехода к первому результату, Esc для очистки</value></data>
   <data name="Map_DropHere"><value>Отпустите здесь</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Наведите курсор на окно, зажмите {0}, резко сдвиньте мышь в сторону нужного экрана и отпустите.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Правая кнопка мыши</value></data>

@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Comportamiento de ventanas</value></data>
   <data name="Settings_StartupAndTray"><value>Inicio y bandeja</value></data>
   <data name="Map_Search"><value>Buscar ventana</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F para buscar, Intro para ir al primer resultado, Esc para borrar</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F para buscar por título de ventana, aplicación o nombre de proceso, Intro para ir al primer resultado, Esc para borrar</value></data>
   <data name="Map_DropHere"><value>Soltar aquí</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Apunta a la ventana, mantén pulsado {0}, mueve el ratón rápido hacia la pantalla de destino y suelta.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Botón derecho</value></data>

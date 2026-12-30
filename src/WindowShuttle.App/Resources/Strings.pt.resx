@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Comportamento das janelas</value></data>
   <data name="Settings_StartupAndTray"><value>Inicialização e bandeja</value></data>
   <data name="Map_Search"><value>Buscar janela</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F para buscar, Enter para ir ao primeiro resultado, Esc para limpar</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F para buscar por título da janela, aplicativo ou nome do processo, Enter para ir ao primeiro resultado, Esc para limpar</value></data>
   <data name="Map_DropHere"><value>Solte aqui</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Aponte para a janela, segure {0}, mova o mouse rapidamente em direção à tela de destino e solte.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Botão direito</value></data>

@@ -182,8 +182,8 @@ which cause it hit.
 
 ## Full titles for truncated chips
 
-A chip shows at most forty characters, and several browser windows with the same prefix are
-otherwise indistinguishable. Hovering shows the full title plus the Enter hint, wrapped to
+A chip shows at most forty title characters, and several browser windows with the same prefix are
+otherwise indistinguishable. Hovering shows the full title, available app and process names, and the Enter hint, wrapped to
 420 DIP; the chip's automation name is also set to the full title (the tooltip is the
 sighted path). The cap counts text elements rather than UTF-16 code units, so an emoji in a
 title is never split in half. The title text is laid out in a Grid column, not a horizontal
@@ -287,7 +287,7 @@ binary also restores that binary's older HWND-only behavior.
 
 ## Dragging a window on the map
 
-The map allocates space before filtering. Searching full titles hides unmatched rows without moving the screen cards, so a screen with no matches remains a drop target. Pressing Enter in search focuses a match without taking the user away from the map. A second Enter activates that window.
+The map allocates space before filtering. Duplicate titles are detected across screens before filtering so their app labels stay visible as the query changes. The executable filename is available immediately. A matching app description that arrives later can reveal a row without resetting scroll position. Searching full titles, app names and executable filenames hides unmatched rows without moving the screen cards, so a screen with no matches remains a drop target. Pressing Enter in search focuses a match without taking the user away from the map. A second Enter activates that window.
 
 Pressing anywhere on a row captures the window under the pointer. Crossing another title before reaching the Windows drag threshold cannot change which window moves. A valid destination highlights and shows **Drop here**.
 

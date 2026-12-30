@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Hoạt động của cửa sổ</value></data>
   <data name="Settings_StartupAndTray"><value>Khởi động và khay hệ thống</value></data>
   <data name="Map_Search"><value>Tìm cửa sổ</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F để tìm, Enter để đến kết quả đầu tiên, Esc để xóa</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F để tìm theo tiêu đề cửa sổ, tên ứng dụng hoặc tiến trình, Enter để đến kết quả đầu tiên, Esc để xóa</value></data>
   <data name="Map_DropHere"><value>Thả vào đây</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Trỏ chuột vào cửa sổ, giữ {0}, vẩy chuột về phía màn hình đích rồi thả ra.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Nút chuột phải</value></data>

@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>窗口行为</value></data>
   <data name="Settings_StartupAndTray"><value>启动与托盘</value></data>
   <data name="Map_Search"><value>搜索窗口</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F 搜索窗口，Enter 聚焦首个匹配项，Esc 清空</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F 搜索窗口标题、应用名或进程名，Enter 聚焦首个匹配项，Esc 清空</value></data>
   <data name="Map_DropHere"><value>拖到这里</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>把鼠标移到窗口上，按住 {0}，向目标屏幕轻划后松开。</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>鼠标右键</value></data>

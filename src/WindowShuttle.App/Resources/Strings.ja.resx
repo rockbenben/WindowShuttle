@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>ウィンドウの動作</value></data>
   <data name="Settings_StartupAndTray"><value>起動とトレイ</value></data>
   <data name="Map_Search"><value>ウィンドウを検索</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F で検索、Enter で最初の結果に移動、Esc でクリア</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F でウィンドウタイトル・アプリ名・プロセス名を検索、Enter で最初の結果に移動、Esc でクリア</value></data>
   <data name="Map_DropHere"><value>ここにドロップ</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>移動するウィンドウにポインターを合わせ、{0} を押したまま移動先の画面に向けて素早く動かし、離します。</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>マウスの右ボタン</value></data>

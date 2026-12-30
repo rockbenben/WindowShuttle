@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>การทำงานของหน้าต่าง</value></data>
   <data name="Settings_StartupAndTray"><value>การเริ่มต้นและถาดระบบ</value></data>
   <data name="Map_Search"><value>ค้นหาหน้าต่าง</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F เพื่อค้นหา Enter เพื่อไปยังผลลัพธ์แรก Esc เพื่อล้าง</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F เพื่อค้นหาตามชื่อหน้าต่าง แอป หรือกระบวนการ Enter เพื่อไปยังผลลัพธ์แรก Esc เพื่อล้าง</value></data>
   <data name="Map_DropHere"><value>วางที่นี่</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>ชี้เมาส์ไปที่หน้าต่าง กด {0} ค้างไว้ สะบัดเมาส์ไปทางจอปลายทางแล้วปล่อย</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>ปุ่มเมาส์ขวา</value></data>

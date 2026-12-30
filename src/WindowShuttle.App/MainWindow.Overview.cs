@@ -105,7 +105,7 @@ public partial class MainWindow
                 FontSize = dense ? 12 : 13, Margin = new Thickness(8, 0, 0, 0), Foreground = AppTheme.Ink, VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
-            row.Children.Add(AppIcon(app.Path, name, samples != null));
+            row.Children.Add(AppIcon(app.Path, value => name.ToolTip = name.Text = value, samples != null));
             row.Children.Add(name);
             list.Children.Add(row);
         }
@@ -113,7 +113,7 @@ public partial class MainWindow
         return content;
     }
 
-    private ContentControl AppIcon(string? path, TextBlock? name, bool sample)
+    private ContentControl AppIcon(string? path, Action<string>? setName, bool sample)
     {
         var icon = new ContentControl
         {
@@ -125,17 +125,17 @@ public partial class MainWindow
         };
         string fallback = path == null ? Strings.Get("Map_UnknownApp") : System.IO.Path.GetFileNameWithoutExtension(path);
         icon.ToolTip = fallback;
-        if (name != null) name.Text = fallback;
-        if (path != null) ShowArtwork(_overviewApps.Artwork(path, sample || App.InSelfCheck), name, icon);
+        setName?.Invoke(fallback);
+        if (path != null) ShowArtwork(_overviewApps.Artwork(path, sample || App.InSelfCheck), setName, icon);
         return icon;
     }
 
     // Each continuation owns just its original row. A delayed result cannot overwrite a newer map.
-    private static async void ShowArtwork(Task<AppArtwork> pending, TextBlock? name, ContentControl icon)
+    private static async void ShowArtwork(Task<AppArtwork> pending, Action<string>? setName, ContentControl icon)
     {
         var artwork = await pending;
         icon.ToolTip = artwork.Name;
-        if (name != null) name.ToolTip = name.Text = artwork.Name;
+        setName?.Invoke(artwork.Name);
         if (artwork.Icon != null)
             icon.Content = new Image { Width = 17, Height = 17, Source = artwork.Icon };
     }

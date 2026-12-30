@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>視窗行為</value></data>
   <data name="Settings_StartupAndTray"><value>啟動與系統匣</value></data>
   <data name="Map_Search"><value>搜尋視窗</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F 搜尋視窗，Enter 移至第一筆結果，Esc 清空</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F 搜尋視窗標題、應用程式名稱或處理程序名稱，Enter 移至第一筆結果，Esc 清空</value></data>
   <data name="Map_DropHere"><value>拖曳至此</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>將滑鼠移到要移動的視窗上，按住 {0}，朝目標螢幕滑動後放開。</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>滑鼠右鍵</value></data>

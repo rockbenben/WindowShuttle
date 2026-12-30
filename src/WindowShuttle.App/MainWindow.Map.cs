@@ -120,13 +120,17 @@ public partial class MainWindow
         var byMonitor = windows.ToLookup(w => SwapPlanner.OwnerIndex(w, _monitors));
         var groups = layout.Select(e => byMonitor[e.M.Index].ToArray()).ToArray();
         var counts = groups.Select(g => g.Length).ToArray();
+        var repeatedTitles = WindowsExpanded
+            ? windows.CountBy(w => w.Title, StringComparer.OrdinalIgnoreCase)
+                .Where(pair => pair.Value > 1).Select(pair => pair.Key).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
         var areas = WindowsExpanded ? CardAreas(layout, counts, cw, h) : OverviewAreas(layout, cw, h);
         for (int i = 0; i < layout.Count; i++)
         {
             var m = layout[i].M;
             var (area, columns) = areas[i];
             var card = WindowsExpanded
-                ? BuildCard(m, area.Width, area.Height, groups[i], columns, samples)
+                ? BuildCard(m, area.Width, area.Height, groups[i], columns, repeatedTitles, samples)
                 : BuildOverview(m, area, groups[i], samples);
             card.Width = area.Width;
             card.Height = area.Height;
@@ -270,7 +274,7 @@ public partial class MainWindow
     /// 标号+分辨率+缩放比+刷新率，卡片一窄就把"2560 × 1440"截成"2560 × 1"——半截数字比没有数字更糟，
     /// 它看起来像一个真实存在的、错的值。</summary>
     private MonitorCard BuildCard(MonitorInfo m, double cardW, double cardH, WindowFacts[] wins, int columns,
-        IReadOnlyDictionary<nint, string>? samples)
+        HashSet<string> repeatedTitles, IReadOnlyDictionary<nint, string>? samples)
     {
         var header = new Grid { Margin = new Thickness(10, 7, 8, 5) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -368,7 +372,7 @@ public partial class MainWindow
         }
 
         var chips = new UniformGrid { Columns = columns, VerticalAlignment = VerticalAlignment.Top };
-        foreach (var win in wins) chips.Children.Add(BuildChip(win, m.Index, samples));
+        foreach (var win in wins) chips.Children.Add(BuildChip(win, m.Index, samples, repeatedTitles.Contains(win.Title)));
         var chipsScroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -420,8 +424,15 @@ public partial class MainWindow
 
     internal static Func<nint, bool> RaiseWindow = SetForegroundWindow;
 
-    private sealed class WindowChip(nint hwnd) : Border
+    private sealed class WindowChip(nint hwnd, string title, string processName) : Border
     {
+        internal string AppName { get; set; } = "";
+
+        internal bool Matches(string query) =>
+            title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            processName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            AppName.Contains(query, StringComparison.OrdinalIgnoreCase);
+
         internal void ActivateWindow() => RaiseWindow(hwnd);
 
         protected override AutomationPeer OnCreateAutomationPeer() => new WindowChipAutomationPeer(this);
@@ -444,13 +455,16 @@ public partial class MainWindow
         }
     }
 
-    internal Border BuildChip(WindowFacts w, int sourceMonitor, IReadOnlyDictionary<nint, string>? samples = null)
+    internal Border BuildChip(WindowFacts w, int sourceMonitor, IReadOnlyDictionary<nint, string>? samples = null,
+        bool repeatedTitle = false)
     {
-        var icon = AppIcon(_overviewApps.Resolve(w, samples).Path, null, samples != null);
-        // Keep the full-title tooltip and drag target on the row, including over the icon.
-        icon.IsHitTestVisible = false;
-        icon.Focusable = false;
-        icon.Margin = new Thickness(0, 0, 6, 0);
+        string? path = _overviewApps.Resolve(w, samples).Path;
+        string processName = System.IO.Path.GetFileName(path) ?? "";
+        var appLabel = repeatedTitle ? new TextBlock
+        {
+            FontSize = 11, Foreground = AppTheme.Dim, VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 0, 0),
+        } : null;
         var grip = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M1,1 V11 M5,1 V11"),
@@ -465,30 +479,37 @@ public partial class MainWindow
             FontSize = 12, Foreground = w.ShowState == ShowState.Minimized ? AppTheme.Dim : AppTheme.Ink,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        var chip = new WindowChip(w.Hwnd)
+        var chip = new WindowChip(w.Hwnd, w.Title, processName)
         {
             Background = AppTheme.Room, BorderBrush = AppTheme.ChipBorder,
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5),
             Padding = new Thickness(7, 3, 7, 3), Margin = new Thickness(0, 0, 4, 4), Cursor = Cursors.Hand,
             Tag = w.Hwnd,
             Focusable = true,
-            // 卡片上只印得下 40 个字符，同一前缀的几扇浏览器窗看起来一模一样；对鼠标用户，
-            // 悬停是唯一能读到全名的地方（读屏走 AutomationProperties.Name），提示里不能只有
-            // Enter 说明。长标题按 420 DIP 换行，不撑出屏幕。
-            ToolTip = new TextBlock
-            {
-                Text = $"{w.Title}\n{Strings.Get("Chip_EnterTip")}",
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 420,
-            },
-            // Grid（Auto + Auto + *）而不是横向 StackPanel：StackPanel 给子元素的可用宽度是无限，
-            // TextBlock 于是永远不会触发自己的 TextTrimming，中文/日文标题被父级
-            // 硬裁——看到的是 "…了解更" 后面直接没有，连省略号都没有（RTL 下裁掉的是字符串开头，
-            // 更看不出是截断）。星号列把真实可用宽度交给 TextBlock，省略号才由它自己画。
-            Child = MakeChipContent(grip, icon, text),
+            ToolTip = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420 },
         };
-        // 读屏念得出是谁的窗口，而不只是"一个可拖的东西"。
         AutomationProperties.SetName(chip, w.Title);
+        var icon = AppIcon(path, SetAppName, samples != null);
+        // Keep the full-title tooltip and drag target on the row, including over the icon.
+        icon.IsHitTestVisible = false;
+        icon.Focusable = false;
+        icon.Margin = new Thickness(0, 0, 6, 0);
+        chip.Child = MakeChipContent(grip, icon, text, appLabel);
+
+        void SetAppName(string name)
+        {
+            chip.AppName = name;
+            if (appLabel != null) appLabel.Text = name;
+            string app = processName.Length == 0 ? name : $"{name} · {processName}";
+            AutomationProperties.SetHelpText(chip, app);
+            ((TextBlock)chip.ToolTip).Text = $"{w.Title}\n{app}\n{Strings.Get("Chip_EnterTip")}";
+
+            // A description can arrive after typing. Only reveal matches in the current map.
+            if (chip.Visibility == Visibility.Collapsed && chip.Matches(WindowSearch.Text.Trim()) &&
+                LayoutCanvas.IsAncestorOf(chip))
+                ApplyWindowFilter(resetScroll: false);
+        }
+
         Point press = default;
         chip.MouseLeftButtonDown += (_, e) =>
         {
@@ -538,16 +559,24 @@ public partial class MainWindow
         return chip;
     }
 
-    /// <summary>条目的横排内容：记号和图标各占固定宽度，标题一份剩余宽度。见 BuildChip 里不用横向
-    /// StackPanel 的那段说明——这一层就是那条规矩的落点。</summary>
-    private static Grid MakeChipContent(FrameworkElement grip, FrameworkElement icon, TextBlock text)
+    // Star columns give both labels a finite width for ellipsis, even for long CJK titles.
+    private static Grid MakeChipContent(FrameworkElement grip, FrameworkElement icon, TextBlock text, TextBlock? appLabel)
     {
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(grip, 0); Grid.SetColumn(icon, 1); Grid.SetColumn(text, 2);
-        grid.Children.Add(grip); grid.Children.Add(icon); grid.Children.Add(text);
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(icon, 1);
+        Grid.SetColumn(text, 2);
+        grid.Children.Add(grip);
+        grid.Children.Add(icon);
+        grid.Children.Add(text);
+        if (appLabel != null)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            Grid.SetColumn(appLabel, 3);
+            grid.Children.Add(appLabel);
+        }
         return grid;
     }
 

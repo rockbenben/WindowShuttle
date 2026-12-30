@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Perilaku jendela</value></data>
   <data name="Settings_StartupAndTray"><value>Startup dan baki sistem</value></data>
   <data name="Map_Search"><value>Cari jendela</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F untuk mencari, Enter untuk fokus ke hasil pertama, Esc untuk menghapus</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F untuk mencari berdasarkan judul jendela, nama aplikasi atau proses, Enter untuk fokus ke hasil pertama, Esc untuk menghapus</value></data>
   <data name="Map_DropHere"><value>Lepaskan di sini</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Arahkan kursor ke jendela, tahan {0}, gerakkan mouse dengan cepat ke arah layar tujuan, lalu lepaskan.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Tombol kanan mouse</value></data>

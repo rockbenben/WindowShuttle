@@ -234,9 +234,9 @@ public partial class App
         };
         string[][] titles =
         [
-            ["Brief.docx", "Research | Edge", "Design review", "Budget.xlsx", "Inbox | Outlook", "Calendar",
-             "Roadmap.pdf", "Launch checklist", "Presentation.pptx", "Meeting notes", "Downloads", "Team chat"],
-            ["Dashboard | Edge", "Weekly report.xlsx", "Design handoff"],
+            ["Downloads", "Research | Edge", "Design review", "Budget.xlsx", "Inbox | Outlook", "Calendar",
+             "Roadmap.pdf", "Launch checklist", "Presentation.pptx", "Meeting notes", "Brief.docx", "Team chat"],
+            ["Dashboard | Edge", "Downloads", "Design handoff"],
             ["Terminal", "MainWindow.xaml", "Build output", "Design tokens", "Pull requests", "Logs", "Settings.json"],
         ];
         var windows = new List<WindowFacts>();

@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -40,7 +39,7 @@ public partial class MainWindow
 
     private void OnWindowSearchChanged(object sender, TextChangedEventArgs e) => ApplyWindowFilter();
 
-    private WindowChip? ApplyWindowFilter()
+    private WindowChip? ApplyWindowFilter(bool resetScroll = true)
     {
         string query = WindowSearch.Text.Trim();
         WindowChip? first = null;
@@ -51,7 +50,7 @@ public partial class MainWindow
             int matches = 0;
             foreach (var chip in card.Titles.Children.OfType<WindowChip>())
             {
-                bool match = AutomationProperties.GetName(chip).Contains(query, StringComparison.OrdinalIgnoreCase);
+                bool match = chip.Matches(query);
                 chip.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
                 if (!match) continue;
                 first ??= chip;
@@ -59,7 +58,7 @@ public partial class MainWindow
             }
             count += matches;
             card.CountLabel.Text = matches.ToString();
-            card.Scroll.ScrollToTop();
+            if (resetScroll) card.Scroll.ScrollToTop();
         }
         WindowMatchCount.Text = query.Length == 0 ? "" : count.ToString();
         WindowMatchCount.Margin = new Thickness(query.Length == 0 ? 0 : 8, 0, 0, 0);

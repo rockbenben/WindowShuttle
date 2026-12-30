@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Comportement des fenêtres</value></data>
   <data name="Settings_StartupAndTray"><value>Démarrage et zone de notification</value></data>
   <data name="Map_Search"><value>Chercher une fenêtre</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F pour chercher, Entrée pour aller au premier résultat, Échap pour effacer</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F pour chercher par titre de fenêtre, application ou nom de processus, Entrée pour aller au premier résultat, Échap pour effacer</value></data>
   <data name="Map_DropHere"><value>Déposer ici</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Pointez la fenêtre, maintenez {0}, faites un geste rapide vers l’écran cible et relâchez.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Bouton droit</value></data>

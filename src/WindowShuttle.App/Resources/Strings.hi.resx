@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>विंडो का व्यवहार</value></data>
   <data name="Settings_StartupAndTray"><value>स्टार्टअप और सिस्टम ट्रे</value></data>
   <data name="Map_Search"><value>विंडो खोजें</value></data>
-  <data name="Map_SearchTip"><value>खोजने के लिए Ctrl+F, पहले परिणाम पर जाने के लिए Enter, साफ़ करने के लिए Esc</value></data>
+  <data name="Map_SearchTip"><value>विंडो के शीर्षक, ऐप या प्रक्रिया के नाम से खोजने के लिए Ctrl+F, पहले परिणाम पर जाने के लिए Enter, साफ़ करने के लिए Esc</value></data>
   <data name="Map_DropHere"><value>यहाँ छोड़ें</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>विंडो पर माउस ले जाएँ, {0} दबाए रखें, माउस को उस स्क्रीन की ओर तेज़ी से घुमाएँ जहाँ विंडो भेजनी है, फिर छोड़ें।</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>माउस का दायाँ बटन</value></data>

@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Venstergedrag</value></data>
   <data name="Settings_StartupAndTray"><value>Opstarten en systeemvak</value></data>
   <data name="Map_Search"><value>Venster zoeken</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F om te zoeken, Enter voor het eerste resultaat, Esc om te wissen</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F om te zoeken op venstertitel, app- of procesnaam, Enter voor het eerste resultaat, Esc om te wissen</value></data>
   <data name="Map_DropHere"><value>Hier neerzetten</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Wijs het venster aan, houd {0} ingedrukt, beweeg de muis snel naar het doelscherm en laat los.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Rechtermuisknop</value></data>

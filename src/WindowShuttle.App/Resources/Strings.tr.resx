@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Pencere davranışı</value></data>
   <data name="Settings_StartupAndTray"><value>Başlangıç ve sistem tepsisi</value></data>
   <data name="Map_Search"><value>Pencere ara</value></data>
-  <data name="Map_SearchTip"><value>Aramak için Ctrl+F, ilk sonuca gitmek için Enter, temizlemek için Esc</value></data>
+  <data name="Map_SearchTip"><value>Pencere başlığı, uygulama veya işlem adına göre aramak için Ctrl+F, ilk sonuca gitmek için Enter, temizlemek için Esc</value></data>
   <data name="Map_DropHere"><value>Buraya bırakın</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Pencereyi işaret edin, {0} tuşunu basılı tutun, fareyi hedef ekrana doğru hızla hareket ettirip bırakın.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Sağ fare düğmesi</value></data>

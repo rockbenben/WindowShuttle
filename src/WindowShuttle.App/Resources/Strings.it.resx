@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Comportamento finestre</value></data>
   <data name="Settings_StartupAndTray"><value>Avvio e area di notifica</value></data>
   <data name="Map_Search"><value>Cerca finestra</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F per cercare, Invio per passare al primo risultato, Esc per cancellare</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F per cercare per titolo della finestra, app o nome del processo, Invio per passare al primo risultato, Esc per cancellare</value></data>
   <data name="Map_DropHere"><value>Rilascia qui</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Punta alla finestra, tieni premuto {0}, muovi rapidamente il mouse verso lo schermo di destinazione e rilascia.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Pulsante destro</value></data>

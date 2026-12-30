@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>창 동작</value></data>
   <data name="Settings_StartupAndTray"><value>시작 및 트레이</value></data>
   <data name="Map_Search"><value>창 검색</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F로 검색, Enter로 첫 결과로 이동, Esc로 지우기</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F로 창 제목, 앱 이름 또는 프로세스 이름 검색, Enter로 첫 결과로 이동, Esc로 지우기</value></data>
   <data name="Map_DropHere"><value>여기에 놓기</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>이동할 창에 포인터를 놓고 {0}을(를) 누른 채 대상 화면 쪽으로 빠르게 움직인 후 놓으세요.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>마우스 오른쪽 버튼</value></data>

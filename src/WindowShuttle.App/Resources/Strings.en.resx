@@ -102,7 +102,7 @@
   <data name="Settings_Windows"><value>Window behavior</value></data>
   <data name="Settings_StartupAndTray"><value>Startup and tray</value></data>
   <data name="Map_Search"><value>Find a window</value></data>
-  <data name="Map_SearchTip"><value>Ctrl+F to search, Enter to focus the first match, Esc to clear</value></data>
+  <data name="Map_SearchTip"><value>Ctrl+F to search by window title, app or process name, Enter to focus the first match, Esc to clear</value></data>
   <data name="Map_DropHere"><value>Drop here</value></data>
   <data name="Map_Flick" xml:space="preserve"><value>Point at the window, hold {0}, flick toward the target screen and release.</value></data>
   <data name="Mouse_Right" xml:space="preserve"><value>Right mouse button</value></data>

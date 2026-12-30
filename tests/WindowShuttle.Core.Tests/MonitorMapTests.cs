@@ -173,6 +173,23 @@ public class MonitorMapTests(WpfTestHost host)
                     Assert.True(title.IsVisible && title.ActualHeight > 0 && card.AllowDrop);
                 }
                 Assert.All(Descendants<ScrollViewer>(w.LayoutCanvas), s => Assert.Equal(0, s.ScrollableHeight));
+                var command = titles.Single(t => (nint)t.Tag == 1);
+                string appName = System.Diagnostics.FileVersionInfo.GetVersionInfo(paths[1]).FileDescription!.Trim();
+                Assert.Contains(Descendants<TextBlock>(command), t => t.Text == appName && t.ActualWidth > 0);
+                var tip = Assert.IsType<TextBlock>(command.ToolTip).Text;
+                Assert.Contains("Shared title", tip);
+                Assert.Contains(appName, tip);
+                Assert.Contains("cmd.exe", tip);
+                Assert.DoesNotContain(Environment.SystemDirectory, tip);
+                Assert.Contains("cmd.exe", AutomationProperties.GetHelpText(command));
+                Assert.Single(Descendants<TextBlock>(titles.Single(t => (nint)t.Tag == 12)));
+                w.WindowSearch.Text = appName;
+                w.UpdateLayout();
+                Assert.True(command.IsVisible);
+                w.WindowSearch.Text = "  CMD.EXE  ";
+                w.UpdateLayout();
+                Assert.Equal("5", w.WindowMatchCount.Text);
+                Assert.All(titles, t => Assert.Equal(paths[(nint)t.Tag] == paths[1], t.IsVisible));
                 w.WindowSearch.Text = "needle";
                 w.UpdateLayout();
                 Assert.Equal("1", w.WindowMatchCount.Text);
@@ -192,6 +209,19 @@ public class MonitorMapTests(WpfTestHost host)
                 w.WindowSearch.Clear();
                 w.UpdateLayout();
                 Assert.All(titles, t => Assert.True(t.IsVisible));
+
+                // An inaccessible executable must not hide the row or borrow its namesake's identity.
+                paths.Remove(1);
+                w.RenderMap(windows, paths);
+                w.WindowSearch.Text = "Shared title";
+                w.UpdateLayout();
+                var unknown = Descendants<Border>(w.LayoutCanvas).Single(b => b.Tag is nint id && id == 1);
+                Assert.True(unknown.IsVisible);
+                Assert.Equal(Strings.Get("Map_UnknownApp"), AutomationProperties.GetHelpText(unknown));
+                w.WindowSearch.Text = "cmd.exe";
+                w.UpdateLayout();
+                Assert.False(unknown.IsVisible);
+                Assert.Equal("4", w.WindowMatchCount.Text);
                 return true;
 
                 Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), w), element.RenderSize);
