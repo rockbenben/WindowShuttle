@@ -244,7 +244,7 @@ longer be closed until the process restarts.
 
 Desktop coordinates determine monitor order and numbering. The overview uses one scale for both axes so relative sizes and gaps stay recognizable. Each screen shows its movable window count and, as space allows, resolution, scale, and refresh rate in Hz. The tooltip keeps the Windows display number separate from the position used for moves.
 
-The overview groups windows by executable path on each screen. A browser with many windows takes one entry on each screen where it appears. If Windows denies access to the path, the window still counts and remains available in the expanded list. The overview uses local app icons and substitutes a generic icon when it cannot load one.
+The overview groups windows by executable path on each screen. A browser with many windows takes one entry on each screen where it appears. If Windows denies access to the path, the window still counts and remains available in the expanded list. The overview and expanded rows share local icons by executable path so identical titles from different apps remain distinguishable. Both views fall back to a generic icon when lookup fails. The row owns pointer input even over the icon so the full title and drag gesture work across the entire row.
 
 Each screen fits up to six apps in the available space. A count of the remaining apps keeps the overview free of scrollbars. Selecting a screen opens the full map at that screen. Ctrl+F opens the same view with search focused. Esc clears a query first. With an empty query, Esc or the back button restores the overview.
 

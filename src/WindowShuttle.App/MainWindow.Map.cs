@@ -126,7 +126,7 @@ public partial class MainWindow
             var m = layout[i].M;
             var (area, columns) = areas[i];
             var card = WindowsExpanded
-                ? BuildCard(m, area.Width, area.Height, groups[i], columns)
+                ? BuildCard(m, area.Width, area.Height, groups[i], columns, samples)
                 : BuildOverview(m, area, groups[i], samples);
             card.Width = area.Width;
             card.Height = area.Height;
@@ -269,7 +269,8 @@ public partial class MainWindow
     /// <summary>卡片内容按自己算出来的尺寸逐级降级，而不是画完让 ClipToBounds 去裁。上一版固定画
     /// 标号+分辨率+缩放比+刷新率，卡片一窄就把"2560 × 1440"截成"2560 × 1"——半截数字比没有数字更糟，
     /// 它看起来像一个真实存在的、错的值。</summary>
-    private MonitorCard BuildCard(MonitorInfo m, double cardW, double cardH, WindowFacts[] wins, int columns)
+    private MonitorCard BuildCard(MonitorInfo m, double cardW, double cardH, WindowFacts[] wins, int columns,
+        IReadOnlyDictionary<nint, string>? samples)
     {
         var header = new Grid { Margin = new Thickness(10, 7, 8, 5) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -367,7 +368,7 @@ public partial class MainWindow
         }
 
         var chips = new UniformGrid { Columns = columns, VerticalAlignment = VerticalAlignment.Top };
-        foreach (var win in wins) chips.Children.Add(BuildChip(win, m.Index));
+        foreach (var win in wins) chips.Children.Add(BuildChip(win, m.Index, samples));
         var chipsScroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -443,8 +444,13 @@ public partial class MainWindow
         }
     }
 
-    internal Border BuildChip(WindowFacts w, int sourceMonitor)
+    internal Border BuildChip(WindowFacts w, int sourceMonitor, IReadOnlyDictionary<nint, string>? samples = null)
     {
+        var icon = AppIcon(_overviewApps.Resolve(w, samples).Path, null, samples != null);
+        // Keep the full-title tooltip and drag target on the row, including over the icon.
+        icon.IsHitTestVisible = false;
+        icon.Focusable = false;
+        icon.Margin = new Thickness(0, 0, 6, 0);
         var grip = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M1,1 V11 M5,1 V11"),
@@ -455,7 +461,7 @@ public partial class MainWindow
         };
         var text = new TextBlock
         {
-            Text = ClipChipTitle(w.Title),
+            Text = ClipChipTitle(w.Title), VerticalAlignment = VerticalAlignment.Center,
             FontSize = 12, Foreground = w.ShowState == ShowState.Minimized ? AppTheme.Dim : AppTheme.Ink,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
@@ -475,11 +481,11 @@ public partial class MainWindow
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 420,
             },
-            // Grid（Auto + *）而不是横向 StackPanel：StackPanel 给子元素的可用宽度是无限，
+            // Grid（Auto + Auto + *）而不是横向 StackPanel：StackPanel 给子元素的可用宽度是无限，
             // TextBlock 于是永远不会触发自己的 TextTrimming，中文/日文标题被父级
             // 硬裁——看到的是 "…了解更" 后面直接没有，连省略号都没有（RTL 下裁掉的是字符串开头，
             // 更看不出是截断）。星号列把真实可用宽度交给 TextBlock，省略号才由它自己画。
-            Child = MakeChipContent(grip, text),
+            Child = MakeChipContent(grip, icon, text),
         };
         // 读屏念得出是谁的窗口，而不只是"一个可拖的东西"。
         AutomationProperties.SetName(chip, w.Title);
@@ -532,15 +538,16 @@ public partial class MainWindow
         return chip;
     }
 
-    /// <summary>条目的横排内容：记号一份固定宽度，标题一份剩余宽度。见 BuildChip 里不用横向
+    /// <summary>条目的横排内容：记号和图标各占固定宽度，标题一份剩余宽度。见 BuildChip 里不用横向
     /// StackPanel 的那段说明——这一层就是那条规矩的落点。</summary>
-    private static Grid MakeChipContent(FrameworkElement grip, TextBlock text)
+    private static Grid MakeChipContent(FrameworkElement grip, FrameworkElement icon, TextBlock text)
     {
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(grip, 0); Grid.SetColumn(text, 1);
-        grid.Children.Add(grip); grid.Children.Add(text);
+        Grid.SetColumn(grip, 0); Grid.SetColumn(icon, 1); Grid.SetColumn(text, 2);
+        grid.Children.Add(grip); grid.Children.Add(icon); grid.Children.Add(text);
         return grid;
     }
 

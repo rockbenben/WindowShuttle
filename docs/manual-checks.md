@@ -192,7 +192,7 @@
 | 键位区不是键盘陷阱（Tab 进得去也出得来） | `MainWindowAccessibilityTests` |
 | 动作区快捷键格对 UI Automation 暴露动作名、当前绑定（清空后回到「未绑定」）与按钮角色（手势格共用同一套属性，未单独测试） | `MainWindowAccessibilityTests` |
 | 标题栏的控件不互相压住（GitHub 按钮与更新菜单各有独立命中区） | `MainWindowTitleBarTests` |
-| 总览等比缩放、点击展开、横排按窗口数分列、错位和间隙、长标题搜索、无匹配时保留拖放目标 | `MonitorMapTests` |
+| 总览等比缩放、点击展开、同名窗口按应用显示图标、横排按窗口数分列、错位和间隙、长标题搜索、无匹配时保留拖放目标 | `MonitorMapTests` |
 | 地图条目标题：超长时由条目自己画省略号（不被卡片硬裁）、40 字上限不劈开 emoji | `MainWindowChipLayoutTests` |
 | 地图条目可获焦点，UI Automation 提供完整标题和调用动作，与 Enter 共用窗口激活入口 | `MainWindowAccessibilityTests` |
 | 悬停 / 聚焦那一行要能跟常态分得开 | `AppThemeContrastTests` |

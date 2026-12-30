@@ -13,7 +13,7 @@ namespace WindowShuttle.App;
 internal sealed record OverviewApp(string? Path, int Count);
 internal sealed record AppArtwork(string Name, BitmapSource? Icon);
 
-// Only the overview needs process metadata. Keep it out of the desktop-wide move and hook paths.
+// Only the map needs process metadata. Keep it out of the desktop-wide move and hook paths.
 internal sealed class OverviewApps
 {
     [DllImport("user32.dll")]
@@ -48,27 +48,29 @@ internal sealed class OverviewApps
         return QueryFullProcessImageNameW(process, 0, path, ref size) ? path.ToString() : null;
     }
 
+    public (string? Path, uint Pid) Resolve(WindowFacts window, IReadOnlyDictionary<nint, string>? samples)
+    {
+        if (samples != null) return (samples.GetValueOrDefault(window.Hwnd), 0);
+
+        var hwnd = window.Hwnd;
+        // Several packaged apps can share ApplicationFrameHost.
+        if (window.ClassName == "ApplicationFrameWindow")
+        {
+            var child = FindWindowExW(hwnd, 0, "Windows.UI.Core.CoreWindow", null);
+            if (child != 0) hwnd = child;
+        }
+        GetWindowThreadProcessId(hwnd, out var pid);
+        if (!_paths.TryGetValue(pid, out var path))
+            _paths[pid] = path = pid == 0 ? null : Executable(pid);
+        return (path, pid);
+    }
+
     public OverviewApp[] Group(WindowFacts[] windows, IReadOnlyDictionary<nint, string>? samples = null)
     {
         var groups = new Dictionary<string, OverviewApp>(StringComparer.OrdinalIgnoreCase);
         foreach (var window in windows)
         {
-            string? path;
-            uint pid = 0;
-            if (samples != null) path = samples.GetValueOrDefault(window.Hwnd);
-            else
-            {
-                var hwnd = window.Hwnd;
-                // Several packaged apps can share ApplicationFrameHost.
-                if (window.ClassName == "ApplicationFrameWindow")
-                {
-                    var child = FindWindowExW(hwnd, 0, "Windows.UI.Core.CoreWindow", null);
-                    if (child != 0) hwnd = child;
-                }
-                GetWindowThreadProcessId(hwnd, out pid);
-                if (!_paths.TryGetValue(pid, out path))
-                    _paths[pid] = path = pid == 0 ? null : Executable(pid);
-            }
+            var (path, pid) = Resolve(window, samples);
 
             // Never merge unrelated inaccessible windows just because their display names match.
             var key = path ?? (pid == 0 ? $"hwnd:{window.Hwnd}" : $"pid:{pid}");

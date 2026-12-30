@@ -128,7 +128,7 @@ public class MonitorMapTests(WpfTestHost host)
                 for (int i = 0; i < monitors.Count; i++)
                     for (int j = 0; j < counts[i]; j++)
                         windows.Add(TestData.Win(windows.Count + 1, monitors[i].WorkArea,
-                            j == 11 ? new string('x', 50) + "Needle" : $"Document {j}"));
+                            j == 11 ? new string('x', 50) + "Needle" : j < 2 ? "Shared title" : $"Document {j}"));
                 Assert.False(w.WindowsExpanded);
                 string[] programs = ["notepad.exe", "cmd.exe", "Taskmgr.exe", "mmc.exe", "charmap.exe"];
                 var paths = windows.ToDictionary(win => win.Hwnd, win =>
@@ -149,13 +149,24 @@ public class MonitorMapTests(WpfTestHost host)
                 Assert.Contains("12", AutomationProperties.GetName(button));
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.True(w.WindowsExpanded);
-                w.RenderMap(windows);
+                w.RenderMap(windows, paths);
                 w.UpdateLayout();
                 var cards = w.LayoutCanvas.Children.OfType<Border>().Where(b => b.Tag is int).ToArray();
                 Assert.Equal([2, 1, 3], cards.Select(c => (int)c.Tag));
                 var rects = cards.Select(Bounds).ToArray();
                 var titles = Descendants<Border>(w.LayoutCanvas).Where(b => b.Tag is nint).ToArray();
                 Assert.Equal(22, titles.Length);
+                Image IconFor(int hwnd)
+                {
+                    var row = titles.Single(t => (nint)t.Tag == hwnd);
+                    Assert.Equal("Shared title", AutomationProperties.GetName(row));
+                    var icon = Assert.Single(Descendants<Image>(row));
+                    Assert.False(icon.IsHitTestVisible);
+                    Assert.NotNull(icon.Source);
+                    return icon;
+                }
+                Assert.NotSame(IconFor(1).Source, IconFor(2).Source);
+                Assert.Same(IconFor(1).Source, IconFor(16).Source);
                 foreach (var title in titles)
                 {
                     var card = cards.Single(c => Bounds(c).Contains(Bounds(title)));

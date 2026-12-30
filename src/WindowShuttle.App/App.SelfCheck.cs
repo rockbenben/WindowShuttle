@@ -263,7 +263,7 @@ public partial class App
             Save(w, Path.Combine(dir, $"overview-{tag}.png"));
             w.WindowsExpanded = true;
             w.UpdateLayout();
-            w.RenderMap(windows);
+            w.RenderMap(windows, samples);
             w.UpdateLayout();
             Save(w, Path.Combine(dir, $"map-{tag}.png"));
             w.WindowSearch.Text = "design";

@@ -55,7 +55,7 @@ public partial class MainWindow
                 int shown = Math.Min(6, (int)((area.Width - 36) / 38));
                 foreach (var app in apps.Take(shown))
                 {
-                    strip.Children.Add(AppIcon(app, null, samples != null));
+                    strip.Children.Add(AppIcon(app.Path, null, samples != null));
                     strip.Children.Add(new TextBlock { Text = app.Count.ToString(), FontSize = 11,
                         Foreground = AppTheme.Dim, Margin = new Thickness(3, 0, 7, 0) });
                 }
@@ -105,7 +105,7 @@ public partial class MainWindow
                 FontSize = dense ? 12 : 13, Margin = new Thickness(8, 0, 0, 0), Foreground = AppTheme.Ink, VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
-            row.Children.Add(AppIcon(app, name, samples != null));
+            row.Children.Add(AppIcon(app.Path, name, samples != null));
             row.Children.Add(name);
             list.Children.Add(row);
         }
@@ -113,7 +113,7 @@ public partial class MainWindow
         return content;
     }
 
-    private ContentControl AppIcon(OverviewApp app, TextBlock? name, bool sample)
+    private ContentControl AppIcon(string? path, TextBlock? name, bool sample)
     {
         var icon = new ContentControl
         {
@@ -123,10 +123,10 @@ public partial class MainWindow
                 Symbol = Wpf.Ui.Controls.SymbolRegular.WindowMultiple20, FontSize = 16, Foreground = AppTheme.Dim,
             },
         };
-        string fallback = app.Path == null ? Strings.Get("Map_UnknownApp") : System.IO.Path.GetFileNameWithoutExtension(app.Path);
+        string fallback = path == null ? Strings.Get("Map_UnknownApp") : System.IO.Path.GetFileNameWithoutExtension(path);
         icon.ToolTip = fallback;
         if (name != null) name.Text = fallback;
-        if (app.Path != null) ShowArtwork(_overviewApps.Artwork(app.Path, sample || App.InSelfCheck), name, icon);
+        if (path != null) ShowArtwork(_overviewApps.Artwork(path, sample || App.InSelfCheck), name, icon);
         return icon;
     }
 
